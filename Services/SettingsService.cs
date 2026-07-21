@@ -1,0 +1,60 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using ZvukApiSharp;
+
+namespace ZvukPlayer.Services;
+
+public enum RepeatMode { Off, All, One }
+
+/// <summary>Настройки приложения, хранятся в %LOCALAPPDATA%/ZvukPlayer/settings.json.</summary>
+public partial class SettingsService : ObservableObject
+{
+    private static readonly string Dir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZvukPlayer");
+    private static readonly string FilePath = Path.Combine(Dir, "settings.json");
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    // Частичные свойства (не поля) — требование CsWinRT-генераторов в WinUI 3 (MVVMTK0045).
+    [ObservableProperty] public partial StreamQuality Quality { get; set; } = StreamQuality.High;
+    [ObservableProperty] public partial double Volume { get; set; } = 0.8;
+    [ObservableProperty] public partial bool Shuffle { get; set; }
+    [ObservableProperty] public partial RepeatMode Repeat { get; set; } = RepeatMode.Off;
+
+    public SettingsService()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var dto = JsonSerializer.Deserialize<SettingsDto>(File.ReadAllText(FilePath), JsonOptions);
+                if (dto != null)
+                {
+                    Quality = dto.Quality;
+                    Volume = dto.Volume is >= 0 and <= 1 ? dto.Volume : 0.8;
+                    Shuffle = dto.Shuffle;
+                    Repeat = dto.Repeat;
+                }
+            }
+        }
+        catch { /* повреждённые настройки — работаем с дефолтными */ }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            var dto = new SettingsDto(Quality, Volume, Shuffle, Repeat);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(dto, JsonOptions));
+        }
+        catch { /* не критично */ }
+    }
+
+    private sealed record SettingsDto(StreamQuality Quality, double Volume, bool Shuffle, RepeatMode Repeat);
+}

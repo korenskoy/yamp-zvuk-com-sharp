@@ -1,0 +1,112 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using ZvukApiSharp.Models;
+
+namespace ZvukPlayer.Models;
+
+public enum CardKind { Release, Artist, Playlist }
+
+/// <summary>Карточка релиза/артиста/плейлиста для горизонтальных списков и сеток.</summary>
+public sealed class CardItem
+{
+    public string Id { get; init; } = "";
+    public CardKind Kind { get; init; }
+    public string Title { get; init; } = "";
+    public string? Subtitle { get; init; }
+    public string? CoverUrl { get; init; }
+    public bool Round => Kind == CardKind.Artist;
+
+    public static CardItem FromRelease(SimpleRelease r) => new()
+    {
+        Id = r.Id, Kind = CardKind.Release, Title = r.Title,
+        Subtitle = string.Join(", ", r.Artists.Select(a => a.Title)),
+        CoverUrl = r.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromRelease(Release r) => new()
+    {
+        Id = r.Id, Kind = CardKind.Release, Title = r.Title,
+        Subtitle = string.Join(", ", r.Artists.Select(a => a.Title)),
+        CoverUrl = r.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromArtist(SimpleArtist a) => new()
+    {
+        Id = a.Id, Kind = CardKind.Artist, Title = a.Title, CoverUrl = a.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromArtist(Artist a) => new()
+    {
+        Id = a.Id, Kind = CardKind.Artist, Title = a.Title, CoverUrl = a.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromPlaylist(SimplePlaylist p) => new()
+    {
+        Id = p.Id, Kind = CardKind.Playlist, Title = p.Title, CoverUrl = p.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromPlaylist(Playlist p) => new()
+    {
+        Id = p.Id, Kind = CardKind.Playlist, Title = p.Title, CoverUrl = p.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromCollectionRelease(CollectionRelease r) => new()
+    {
+        Id = r.Id, Kind = CardKind.Release, Title = r.Title,
+        Subtitle = string.Join(", ", r.Artists.Select(a => a.Title)),
+        CoverUrl = r.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromCollectionArtist(CollectionArtist a) => new()
+    {
+        Id = a.Id, Kind = CardKind.Artist, Title = a.Title, CoverUrl = a.Image?.GetUrl(300, 300)
+    };
+
+    public static CardItem FromCollectionPlaylist(CollectionPlaylist p) => new()
+    {
+        Id = p.Id, Kind = CardKind.Playlist, Title = p.Title, CoverUrl = (p.Image ?? p.CoverV1)?.GetUrl(300, 300)
+    };
+}
+
+/// <summary>Именованная секция карточек (на главной, в поиске, в медиатеке).</summary>
+public sealed class CardSection
+{
+    public string Title { get; init; } = "";
+    public IReadOnlyList<CardItem> Items { get; init; } = Array.Empty<CardItem>();
+}
+
+/// <summary>Трек в списках и очереди воспроизведения.</summary>
+public partial class TrackItem : ObservableObject
+{
+    public string Id { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string ArtistsString { get; init; } = "";
+    public string DurationString { get; init; } = "";
+    public int DurationSeconds { get; init; }
+    public string? CoverUrl { get; init; }
+    public bool Explicit { get; init; }
+    public string? ReleaseId { get; init; }
+    public IReadOnlyList<SimpleArtist> Artists { get; init; } = Array.Empty<SimpleArtist>();
+
+    // Частичное свойство (не поле) — иначе CsWinRT/XamlCompiler падает при x:Bind (MVVMTK0045).
+    [ObservableProperty]
+    public partial bool IsLiked { get; set; }
+
+    public static TrackItem FromTrack(Track t) => new()
+    {
+        Id = t.Id, Title = t.Title, ArtistsString = t.ArtistsString,
+        DurationString = t.DurationString, DurationSeconds = t.Duration,
+        CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
+        ReleaseId = t.Release?.Id, Artists = t.Artists, IsLiked = t.IsLiked
+    };
+
+    public static TrackItem FromSimple(SimpleTrack t) => new()
+    {
+        Id = t.Id, Title = t.Title, ArtistsString = t.ArtistsString,
+        DurationString = t.DurationString, DurationSeconds = t.Duration,
+        CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
+        ReleaseId = t.Release?.Id, Artists = t.Artists
+    };
+
+    public static IReadOnlyList<TrackItem> FromTracks(IEnumerable<Track> tracks) => tracks.Select(FromTrack).ToArray();
+    public static IReadOnlyList<TrackItem> FromSimple(IEnumerable<SimpleTrack> tracks) => tracks.Select(FromSimple).ToArray();
+}

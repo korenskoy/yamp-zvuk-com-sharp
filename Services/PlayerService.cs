@@ -1,0 +1,334 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Windows.Media;
+using Windows.Media.Core;
+using Windows.Media.Playback;
+using Windows.Storage.Streams;
+using ZvukPlayer.Models;
+
+namespace ZvukPlayer.Services;
+
+/// <summary>
+/// Воспроизведение: очередь треков, потоковые URL (non-DRM Tiny API),
+/// интеграция с системным медиа-оверлеем Windows (SMTC).
+/// Создавать и использовать только на UI-потоке.
+/// </summary>
+public partial class PlayerService : ObservableObject
+{
+    private readonly ZvukService _zvuk;
+    private readonly SettingsService _settings;
+    private readonly MediaPlayer _player = new();
+    private readonly DispatcherQueue _dispatcher;
+    private readonly DispatcherTimer _positionTimer;
+
+    private List<TrackItem> _tracks = new();
+    private List<int> _order = new();
+    private int _orderPos;
+    private bool _advancing;
+
+    public PlayerService(ZvukService zvuk, SettingsService settings)
+    {
+        _zvuk = zvuk;
+        _settings = settings;
+        _dispatcher = DispatcherQueue.GetForCurrentThread();
+
+        Volume = settings.Volume;
+
+        _player.AudioCategory = MediaPlayerAudioCategory.Media;
+        _player.Volume = Volume;
+        _player.MediaEnded += (_, _) => Enqueue(OnMediaEnded);
+        _player.MediaFailed += (_, args) => Enqueue(() => OnMediaFailed(args.ErrorMessage));
+        _player.PlaybackSession.PlaybackStateChanged += (_, _) => Enqueue(OnPlaybackStateChanged);
+        _player.PlaybackSession.NaturalDurationChanged += (_, _) => Enqueue(OnPlaybackStateChanged);
+
+        var smtc = _player.SystemMediaTransportControls;
+        smtc.IsEnabled = true;
+        smtc.IsPlayEnabled = true;
+        smtc.IsPauseEnabled = true;
+        smtc.IsNextEnabled = true;
+        smtc.IsPreviousEnabled = true;
+        smtc.ButtonPressed += (_, args) => Enqueue(() => OnSmtcButton(args.Button));
+
+        _positionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _positionTimer.Tick += (_, _) => UpdatePosition();
+    }
+
+    // --- Состояние для UI (частичные свойства — требование CsWinRT, MVVMTK0045) ---
+
+    public ObservableCollection<TrackItem> Queue { get; } = new();
+
+    [ObservableProperty] public partial TrackItem? CurrentTrack { get; private set; }
+    [ObservableProperty] public partial bool IsPlaying { get; private set; }
+    [ObservableProperty] public partial bool IsLoading { get; private set; }
+    [ObservableProperty] public partial double PositionSeconds { get; private set; }
+    [ObservableProperty] public partial double DurationSeconds { get; private set; }
+    [ObservableProperty] public partial string PositionText { get; private set; } = "0:00";
+    [ObservableProperty] public partial string DurationText { get; private set; } = "0:00";
+    [ObservableProperty] public partial string? LyricsText { get; private set; }
+    [ObservableProperty] public partial bool LyricsLoading { get; private set; }
+    [ObservableProperty] public partial double Volume { get; set; }
+
+    public bool Shuffle => _settings.Shuffle;
+    public RepeatMode Repeat => _settings.Repeat;
+    public bool HasQueue => _tracks.Count > 0;
+    public int CurrentQueueIndex => _order.Count > 0 ? _order[_orderPos] : -1;
+
+    /// <summary>Ошибки воспроизведения/потока для InfoBar оболочки.</summary>
+    public event EventHandler<string>? ErrorOccurred;
+
+    partial void OnVolumeChanged(double value)
+    {
+        _player.Volume = value;
+        _settings.Volume = value;
+        _settings.Save();
+    }
+
+    // --- Очередь ---
+
+    public async Task PlayQueue(IReadOnlyList<TrackItem> tracks, int startIndex)
+    {
+        if (tracks.Count == 0) return;
+        _tracks = tracks.ToList();
+        Queue.Clear();
+        foreach (var t in _tracks) Queue.Add(t);
+        BuildOrder(startIndex);
+        await PlayCurrentAsync();
+    }
+
+    public Task PlaySingle(TrackItem track) => PlayQueue(new[] { track }, 0);
+
+    /// <summary>Настройки для биндингов (качество потока).</summary>
+    public SettingsService Settings => _settings;
+
+    /// <summary>Переход к треку внутри текущей очереди (клик в флайауте очереди).</summary>
+    public async Task PlayFromQueue(TrackItem track)
+    {
+        var queueIndex = _tracks.IndexOf(track);
+        if (queueIndex < 0) return;
+        var pos = _order.IndexOf(queueIndex);
+        if (pos < 0) return;
+        _orderPos = pos;
+        await PlayCurrentAsync();
+    }
+
+    private void BuildOrder(int startIndex)
+    {
+        _order = Enumerable.Range(0, _tracks.Count).ToList();
+        if (_settings.Shuffle && _order.Count > 1)
+        {
+            _order.Remove(startIndex);
+            var rnd = new Random();
+            _order = _order.OrderBy(_ => rnd.Next()).ToList();
+            _order.Insert(0, startIndex);
+        }
+        _orderPos = 0;
+        OnPropertyChanged(nameof(HasQueue));
+        OnPropertyChanged(nameof(CurrentQueueIndex));
+    }
+
+    private async Task PlayCurrentAsync()
+    {
+        if (_order.Count == 0) return;
+        var track = _tracks[_order[_orderPos]];
+        CurrentTrack = track;
+        LyricsText = null;
+        IsLoading = true;
+        try
+        {
+            var stream = await _zvuk.Client.GetDirectStreamURLAsync(track.Id, _settings.Quality);
+            if (stream == null || string.IsNullOrEmpty(stream.Stream))
+                throw new InvalidOperationException("Пустой URL потока");
+
+            _player.Source = MediaSource.CreateFromUri(new Uri(stream.Stream));
+            UpdateSmtcDisplay(track);
+            _positionTimer.Start();
+            _player.Play();
+        }
+        catch (Exception ex)
+        {
+            ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex));
+            await TrySkipAfterError();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task TrySkipAfterError()
+    {
+        if (_advancing) return;
+        _advancing = true;
+        try { if (CanMove(1)) { Move(1); await PlayCurrentAsync(); } }
+        finally { _advancing = false; }
+    }
+
+    private bool CanMove(int delta)
+    {
+        var next = _orderPos + delta;
+        return next >= 0 && next < _order.Count;
+    }
+
+    private void Move(int delta) => _orderPos += delta;
+
+    // --- Команды ---
+
+    [RelayCommand]
+    private void TogglePlayPause()
+    {
+        if (CurrentTrack == null) return;
+        if (IsPlaying) _player.Pause(); else _player.Play();
+    }
+
+    [RelayCommand]
+    private async Task Next()
+    {
+        if (CanMove(1)) { Move(1); await PlayCurrentAsync(); }
+        else if (_settings.Repeat == RepeatMode.All && _order.Count > 0) { _orderPos = 0; await PlayCurrentAsync(); }
+    }
+
+    [RelayCommand]
+    private async Task Previous()
+    {
+        if (_player.PlaybackSession.Position > TimeSpan.FromSeconds(3))
+        {
+            _player.PlaybackSession.Position = TimeSpan.Zero;
+            return;
+        }
+        if (CanMove(-1)) { Move(-1); await PlayCurrentAsync(); }
+        else _player.PlaybackSession.Position = TimeSpan.Zero;
+    }
+
+    [RelayCommand]
+    private void ToggleShuffle()
+    {
+        _settings.Shuffle = !_settings.Shuffle;
+        _settings.Save();
+        OnPropertyChanged(nameof(Shuffle));
+        if (_tracks.Count > 0) BuildOrder(CurrentQueueIndex is >= 0 ? CurrentQueueIndex : 0);
+    }
+
+    [RelayCommand]
+    private void CycleRepeat()
+    {
+        _settings.Repeat = _settings.Repeat switch
+        {
+            RepeatMode.Off => RepeatMode.All,
+            RepeatMode.All => RepeatMode.One,
+            _ => RepeatMode.Off
+        };
+        _settings.Save();
+        OnPropertyChanged(nameof(Repeat));
+    }
+
+    [RelayCommand]
+    private async Task ToggleLikeCurrent()
+    {
+        var track = CurrentTrack;
+        if (track == null) return;
+        try
+        {
+            var ok = track.IsLiked
+                ? await _zvuk.Client.UnlikeTrackAsync(track.Id)
+                : await _zvuk.Client.LikeTrackAsync(track.Id);
+            if (ok) track.IsLiked = !track.IsLiked;
+        }
+        catch (Exception ex) { ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex)); }
+    }
+
+    [RelayCommand]
+    private async Task LoadLyrics()
+    {
+        var track = CurrentTrack;
+        if (track == null || LyricsLoading) return;
+        LyricsLoading = true;
+        try
+        {
+            var lyrics = await _zvuk.Client.GetLyricsAsync(track.Id);
+            LyricsText = lyrics?.LyricsText is { Length: > 0 } text ? text : "Текст не найден.";
+        }
+        catch (Exception ex) { LyricsText = ZvukService.FriendlyError(ex); }
+        finally { LyricsLoading = false; }
+    }
+
+    public void SeekTo(TimeSpan position)
+    {
+        if (_player.PlaybackSession.CanSeek)
+            _player.PlaybackSession.Position = position;
+        UpdatePosition();
+    }
+
+    // --- Обработчики MediaPlayer ---
+
+    private void OnMediaEnded()
+    {
+        if (_settings.Repeat == RepeatMode.One)
+        {
+            _player.PlaybackSession.Position = TimeSpan.Zero;
+            _player.Play();
+            return;
+        }
+        _ = Next();
+    }
+
+    private void OnMediaFailed(string? message)
+    {
+        ErrorOccurred?.Invoke(this, $"Ошибка воспроизведения: {message ?? "неизвестная"}");
+        _ = TrySkipAfterError();
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        var session = _player.PlaybackSession;
+        IsPlaying = session.PlaybackState == MediaPlaybackState.Playing;
+        var smtc = _player.SystemMediaTransportControls;
+        smtc.PlaybackStatus = session.PlaybackState switch
+        {
+            MediaPlaybackState.Playing => MediaPlaybackStatus.Playing,
+            MediaPlaybackState.Paused => MediaPlaybackStatus.Paused,
+            _ => MediaPlaybackStatus.Stopped
+        };
+        UpdatePosition();
+    }
+
+    private void OnSmtcButton(SystemMediaTransportControlsButton button)
+    {
+        switch (button)
+        {
+            case SystemMediaTransportControlsButton.Play: _player.Play(); break;
+            case SystemMediaTransportControlsButton.Pause: _player.Pause(); break;
+            case SystemMediaTransportControlsButton.Next: _ = Next(); break;
+            case SystemMediaTransportControlsButton.Previous: _ = Previous(); break;
+        }
+    }
+
+    private void UpdateSmtcDisplay(TrackItem track)
+    {
+        var updater = _player.SystemMediaTransportControls.DisplayUpdater;
+        updater.Type = MediaPlaybackType.Music;
+        updater.MusicProperties.Title = track.Title;
+        updater.MusicProperties.Artist = track.ArtistsString;
+        updater.Thumbnail = track.CoverUrl != null
+            ? RandomAccessStreamReference.CreateFromUri(new Uri(track.CoverUrl))
+            : null;
+        updater.Update();
+    }
+
+    private void UpdatePosition()
+    {
+        var session = _player.PlaybackSession;
+        PositionSeconds = session.Position.TotalSeconds;
+        DurationSeconds = session.NaturalDuration.TotalSeconds;
+        PositionText = Format(session.Position);
+        DurationText = Format(session.NaturalDuration);
+    }
+
+    private static string Format(TimeSpan t) => t.TotalHours >= 1
+        ? t.ToString(@"h\:mm\:ss")
+        : t.ToString(@"m\:ss");
+
+    private void Enqueue(Action action) => _dispatcher.TryEnqueue(() => action());
+}
