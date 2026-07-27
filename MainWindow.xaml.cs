@@ -11,6 +11,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
+    private readonly LogService _log;
 
     public MainWindow()
     {
@@ -24,6 +25,7 @@ public sealed partial class MainWindow : Window
 
         _navigation = AppServices.Get<NavigationService>();
         _player = AppServices.Get<PlayerService>();
+        _log = AppServices.Get<LogService>();
 
         _navigation.Initialize(ContentFrame);
         PlayerBarControl.DataContext = _player;
@@ -33,17 +35,13 @@ public sealed partial class MainWindow : Window
         _navigation.Navigated += (_, _) =>
         {
             Nav.IsBackEnabled = _navigation.CanGoBack;
-            // Синхронизация выделения меню с текущей страницей (навигация бывает и не из меню).
-            Nav.SelectedItem = ContentFrame.CurrentSourcePageType switch
-            {
-                var t when t == typeof(HomePage) => Nav.MenuItems[0],
-                var t when t == typeof(SearchPage) => Nav.MenuItems[1],
-                var t when t == typeof(LibraryPage) => Nav.MenuItems[2],
-                var t when t == typeof(LoginPage) => Nav.FooterMenuItems[0],
-                _ => Nav.SelectedItem
-            };
+            SyncSelection();
         };
-        _player.ErrorOccurred += (_, message) => ShowError(message);
+        _player.ErrorOccurred += (_, message) =>
+        {
+            ShowError(message);
+            _log.LogLocal("player", message);
+        };
 
         if (App.StartupError != null) ShowError(App.StartupError);
 
@@ -55,14 +53,22 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            Nav.SelectedItem = Nav.FooterMenuItems[0];
+            Nav.SelectedItem = LoginNavItem;
             _navigation.Navigate<LoginPage>();
         }
     }
 
+    private object LoginNavItem => Nav.FooterMenuItems[1];
+
     private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (args.InvokedItemContainer?.Tag is not string tag) return;
+        if (tag == "logs")
+        {
+            LogWindow.ShowSingleton();
+            SyncSelection();
+            return;
+        }
         var target = tag switch
         {
             "home" => typeof(HomePage),
@@ -73,6 +79,19 @@ public sealed partial class MainWindow : Window
         };
         if (target != null && ContentFrame.CurrentSourcePageType != target)
             _navigation.Navigate(target);
+    }
+
+    /// <summary>Синхронизация выделения меню с текущей страницей (навигация бывает и не из меню).</summary>
+    private void SyncSelection()
+    {
+        Nav.SelectedItem = ContentFrame.CurrentSourcePageType switch
+        {
+            var t when t == typeof(HomePage) => Nav.MenuItems[0],
+            var t when t == typeof(SearchPage) => Nav.MenuItems[1],
+            var t when t == typeof(LibraryPage) => Nav.MenuItems[2],
+            var t when t == typeof(LoginPage) => LoginNavItem,
+            _ => Nav.SelectedItem
+        };
     }
 
     private void ShowError(string message)

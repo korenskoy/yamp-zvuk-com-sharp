@@ -53,7 +53,7 @@ public partial class HomeViewModel : ObservableObject
     {
         var cards = new List<CardItem>();
         if (section.ReleaseIds.Count > 0)
-            cards.AddRange((await _zvuk.Client.GetReleasesAsync(section.ReleaseIds, relatedLimit: 0))
+            cards.AddRange((await _zvuk.Client.GetReleasesAsync(section.ReleaseIds))
                 .Select(CardItem.FromRelease));
         if (section.PlaylistIds.Count > 0)
             cards.AddRange((await _zvuk.Client.GetPlaylistsAsync(section.PlaylistIds))

@@ -66,23 +66,18 @@
                 <Expander
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
-                    Header="Диагностика (сетевой журнал)"
+                    Header="Диагностика"
                     IsExpanded="False">
-                    <ListView
-                        x:Name="LogList"
-                        MaxHeight="280"
-                        SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock
-                                    FontFamily="Consolas"
-                                    FontSize="11"
-                                    IsTextSelectionEnabled="True"
-                                    Text="{Binding}"
-                                    TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="Все запросы к API пишутся в журнал (токен маскируется)."
+                            TextWrapping="Wrap" />
+                        <HyperlinkButton
+                            Click="OpenLog_Click"
+                            Content="Открыть журнал запросов" />
+                    </StackPanel>
                 </Expander>
             </StackPanel>
         </ScrollViewer>

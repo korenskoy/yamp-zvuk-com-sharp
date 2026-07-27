@@ -15,8 +15,9 @@ public sealed partial class LoginPage : Page
         ViewModel = new LoginViewModel(
             AppServices.Get<ZvukService>(), AppServices.Get<AuthService>(), AppServices.Get<NavigationService>());
         DataContext = ViewModel;
-        LogList.ItemsSource = AppServices.Get<LogService>().Entries;
     }
+
+    private void OpenLog_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => LogWindow.ShowSingleton();
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {

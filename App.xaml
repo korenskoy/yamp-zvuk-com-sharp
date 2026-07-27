@@ -17,6 +17,11 @@
             <conv:RepeatGlyphConverter x:Key="RepeatGlyph" />
             <conv:RepeatBrushConverter x:Key="RepeatBrush" />
 
+            <!-- Кисти консоли журнала (тут, а не в Window.Resources окна — см. грабли №7 в AGENTS.md) -->
+            <SolidColorBrush x:Key="LogCyanBrush" Color="#4EC9B0" />
+            <SolidColorBrush x:Key="LogDimBrush" Color="#FF808080" />
+            <SolidColorBrush x:Key="LogDimmerBrush" Color="#FF555555" />
+
             <!-- ВНИМАНИЕ: в общих шаблонах App.xaml нельзя использовать x:DataType/x:Bind —
                  XamlCompiler (pass 2) падает без диагностики. Только классический Binding. -->
             <Style x:Key="IconButton" TargetType="Button">

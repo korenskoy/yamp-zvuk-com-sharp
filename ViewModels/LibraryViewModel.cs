@@ -40,7 +40,10 @@ public partial class LibraryViewModel : ObservableObject
             await Task.WhenAll(likedTask, collectionTask);
 
             Tracks.Clear();
-            var tracks = TrackItem.FromTracks(likedTask.Result);
+            var likedIds = likedTask.Result.Select(t => t.Id).ToArray();
+            var fullTracks = await _zvuk.Client.GetTracksAsync(likedIds);
+            var byId = fullTracks.ToDictionary(t => t.Id);
+            var tracks = TrackItem.FromTracks(likedIds.Where(byId.ContainsKey).Select(id => byId[id]));
             foreach (var t in tracks) Tracks.Add(t);
 
             Sections.Clear();

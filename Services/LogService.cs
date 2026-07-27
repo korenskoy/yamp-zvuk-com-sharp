@@ -1,49 +1,42 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Dispatching;
 using ZvukApiSharp.Networking;
+using ZvukPlayer.Models;
 
 namespace ZvukPlayer.Services;
 
 /// <summary>
-/// Журнал сетевых запросов для панели диагностики (страница «Вход»).
-/// Токен в телах ответов маскируется — это полный доступ к аккаунту.
+/// Журнал сетевых запросов (отдельное окно «Журнал»).
+/// Токен в телах маскируется — это полный доступ к аккаунту.
 /// </summary>
 public sealed class LogService
 {
-    private const int MaxEntries = 200;
+    private const int MaxEntries = 500;
 
     // Создаётся на UI-потоке (через DI при первом запросе ZvukService в App.OnLaunched).
     private readonly DispatcherQueue? _uiQueue = DispatcherQueue.GetForCurrentThread();
 
-    public ObservableCollection<string> Entries { get; } = new();
+    public ObservableCollection<LogEntry> Entries { get; } = new();
 
     /// <summary>Секрет, маскируемый в логах (текущий токен).</summary>
     public string? Secret { get; set; }
 
-    public void Log(NetworkLogEntry e)
+    public void Log(NetworkLogEntry e) => Enqueue(() => LogEntry.FromNetwork(e, Secret));
+
+    /// <summary>Локальная (не сетевая) ошибка сервиса — чтобы не терялась молча.</summary>
+    public void LogLocal(string operation, string error) => Enqueue(() => LogEntry.Local(operation, error));
+
+    public void Clear() => Entries.Clear();
+
+    private void Enqueue(Func<LogEntry> create)
     {
-        var line = Format(e);
-        if (_uiQueue is { HasThreadAccess: false }) _uiQueue.TryEnqueue(() => Add(line));
-        else Add(line);
+        if (_uiQueue is { HasThreadAccess: false }) _uiQueue.TryEnqueue(() => Add(create()));
+        else Add(create());
     }
 
-    private void Add(string line)
+    private void Add(LogEntry entry)
     {
-        Entries.Insert(0, line);
-        while (Entries.Count > MaxEntries) Entries.RemoveAt(Entries.Count - 1);
-    }
-
-    private string Format(NetworkLogEntry e)
-    {
-        var body = e.ResponseBody;
-        if (!string.IsNullOrEmpty(body))
-        {
-            body = body.Replace('\n', ' ').Replace('\r', ' ').Trim();
-            if (body.Length > 300) body = body[..300] + "…";
-        }
-        var line = $"[{e.Timestamp:HH:mm:ss}] {e.Method} {e.Url} → {(e.StatusCode?.ToString() ?? "—")}, {e.BytesReceived} B, {(int)e.Duration.TotalMilliseconds} мс"
-            + (e.Error != null ? $"\n    ошибка: {e.Error}" : "")
-            + (body != null ? $"\n    {body}" : "");
-        return Secret is { Length: > 0 } secret ? line.Replace(secret, "***") : line;
+        Entries.Add(entry);
+        while (Entries.Count > MaxEntries) Entries.RemoveAt(0);
     }
 }
