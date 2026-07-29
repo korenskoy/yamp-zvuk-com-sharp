@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ZvukApiSharp.Models;
 using ZvukPlayer.Models;
@@ -7,37 +8,49 @@ using ZvukPlayer.Views;
 
 namespace ZvukPlayer.ViewModels;
 
+/// <summary>«Главная»: рекомендации (dynamic block) + подборки редакции. Порт YAMP HomeViewModel.</summary>
 public partial class HomeViewModel : ObservableObject
 {
-    private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly NavigationService _navigation;
+    private CancellationTokenSource? _backgroundCts;
 
-    public HomeViewModel(ZvukService zvuk, NavigationService navigation)
+    public HomeViewModel(CacheService cache, NavigationService navigation)
     {
-        _zvuk = zvuk;
+        _cache = cache;
         _navigation = navigation;
     }
 
     public ObservableCollection<CardSection> Sections { get; } = new();
 
     [ObservableProperty] public partial bool IsLoading { get; private set; }
+    [ObservableProperty] public partial bool IsBackgroundLoading { get; private set; }
     [ObservableProperty] public partial string? Error { get; private set; }
 
-    public async Task LoadAsync(bool force = false)
+    public async Task LoadAsync()
     {
-        if (IsLoading || (Sections.Count > 0 && !force)) return;
+        if (IsLoading || Sections.Count > 0) return;
         IsLoading = true;
         Error = null;
         try
         {
-            var grid = await _zvuk.Client.GetGridAsync(GridName.PopularMusic);
+            var block = await _cache.GetRecommendationsAsync();
+            var recommendations = DedupedItems(block.Pages.SelectMany(p => p.Items));
+
             Sections.Clear();
-            foreach (var section in grid.Sections.Where(s => s.Enabled && s.Header != null && s.Data.Count > 0))
+            if (recommendations.Count > 0)
+                Sections.Add(new CardSection { Title = "Рекомендации", Items = recommendations });
+
+            var editorialIds = await _cache.GetEditorialPlaylistIdsAsync();
+            if (editorialIds.Count > 0)
             {
-                var items = await LoadSectionItemsAsync(section);
-                if (items.Count > 0)
-                    Sections.Add(new CardSection { Title = section.Header!.Title, Items = items });
+                var playlists = await _cache.GetSimplePlaylistsAsync(editorialIds);
+                if (playlists.Count > 0)
+                    Sections.Add(new CardSection { Title = "Подборки редакции", Items = playlists.Select(CardItem.FromPlaylist).ToArray() });
             }
+
+            if (block.Pages.Count < block.TotalPages)
+                StartBackgroundLoad();
         }
         catch (Exception ex)
         {
@@ -49,19 +62,79 @@ public partial class HomeViewModel : ObservableObject
         }
     }
 
-    private async Task<IReadOnlyList<CardItem>> LoadSectionItemsAsync(GridSection section)
+    private void StartBackgroundLoad()
     {
-        var cards = new List<CardItem>();
-        if (section.ReleaseIds.Count > 0)
-            cards.AddRange((await _zvuk.Client.GetReleasesAsync(section.ReleaseIds))
-                .Select(CardItem.FromRelease));
-        if (section.PlaylistIds.Count > 0)
-            cards.AddRange((await _zvuk.Client.GetPlaylistsAsync(section.PlaylistIds))
-                .Select(CardItem.FromPlaylist));
-        if (section.ArtistIds.Count > 0)
-            cards.AddRange((await _zvuk.Client.GetArtistsAsync(section.ArtistIds))
-                .Select(CardItem.FromArtist));
-        return cards;
+        _backgroundCts?.Cancel();
+        var cts = _backgroundCts = new CancellationTokenSource();
+        // Без Task.Run — продолжения должны остаться на UI-потоке (ObservableCollection).
+        _ = BackgroundLoadAsync(cts);
+    }
+
+    private async Task BackgroundLoadAsync(CancellationTokenSource cts)
+    {
+        IsBackgroundLoading = true;
+        try
+        {
+            var full = await _cache.LoadAllRecommendationsAsync(cts.Token);
+            if (cts.IsCancellationRequested) return;
+            var recommendations = DedupedItems(full.Pages.SelectMany(p => p.Items));
+            if (recommendations.Count > 0 && Sections.Count > 0)
+                Sections[0] = new CardSection { Title = "Рекомендации", Items = recommendations };
+        }
+        catch (OperationCanceledException) { }
+        catch { /* фон-загрузка не критична */ }
+        finally
+        {
+            IsBackgroundLoading = false;
+        }
+    }
+
+    /// <summary>Дедупликация по type:id; unknown отбрасываются, элементы с пустым id не схлопываются (как в Swift).</summary>
+    private static IReadOnlyList<CardItem> DedupedItems(IEnumerable<JsonElement> items)
+    {
+        var seen = new HashSet<string>();
+        var result = new List<CardItem>();
+        foreach (var item in items)
+        {
+            var card = ParseItem(item);
+            if (card == null) continue;
+            if (card.Id.Length == 0 || seen.Add($"{card.Kind}:{card.Id}"))
+                result.Add(card);
+        }
+        return result;
+    }
+
+    private static CardItem? ParseItem(JsonElement item)
+    {
+        var typename = item.TryGetProperty("__typename", out var t) ? t.GetString() : null;
+        switch (typename)
+        {
+            case "Artist":
+                var artist = item.Deserialize<RecommendationArtist>(JsonDefaults.Options);
+                return artist == null ? null : new CardItem
+                {
+                    Id = artist.Id, Kind = CardKind.Artist, Title = artist.Title,
+                    CoverUrl = artist.Image?.GetUrl(300, 300)
+                };
+            case "Release":
+                var release = item.Deserialize<RecommendationRelease>(JsonDefaults.Options);
+                return release == null ? null : new CardItem
+                {
+                    Id = release.Id, Kind = CardKind.Release, Title = release.Title,
+                    Subtitle = string.Join(", ", release.Artists.Select(a => a.Title)),
+                    CoverUrl = release.Image?.GetUrl(300, 300)
+                };
+            case "Playlist":
+                var playlist = item.Deserialize<RecommendationPlaylist>(JsonDefaults.Options);
+                // У RecommendationPlaylist нет своей обложки — берём обложку релиза первого трека.
+                return playlist == null ? null : new CardItem
+                {
+                    Id = playlist.Id, Kind = CardKind.Playlist, Title = playlist.Title,
+                    CoverUrl = playlist.Tracks.FirstOrDefault()?.Release?.Image?.GetUrl(300, 300)
+                };
+            default:
+                return null;
+        }
     }
 
     public void OpenCard(CardItem card)

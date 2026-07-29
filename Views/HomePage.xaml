@@ -6,7 +6,7 @@
     <Grid>
         <ScrollViewer Padding="24">
             <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Популярное" />
+                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Главная" />
                 <ItemsControl ItemsSource="{Binding Sections}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
