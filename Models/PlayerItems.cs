@@ -109,4 +109,8 @@ public partial class TrackItem : ObservableObject
 
     public static IReadOnlyList<TrackItem> FromTracks(IEnumerable<Track> tracks) => tracks.Select(FromTrack).ToArray();
     public static IReadOnlyList<TrackItem> FromSimple(IEnumerable<SimpleTrack> tracks) => tracks.Select(FromSimple).ToArray();
+
+    /// <summary>Минимальный SimpleTrack для истории прослушиваний и очереди.</summary>
+    public SimpleTrack ToSimpleTrack() => new(Id, Title, DurationSeconds, Explicit, Artists,
+        ReleaseId != null ? new SimpleRelease(Id: ReleaseId) : null);
 }

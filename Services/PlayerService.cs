@@ -21,6 +21,7 @@ public partial class PlayerService : ObservableObject
     private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
     private readonly SettingsService _settings;
+    private readonly ListeningHistoryStore _history;
     private readonly MediaPlayer _player = new();
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherTimer _positionTimer;
@@ -30,11 +31,12 @@ public partial class PlayerService : ObservableObject
     private int _orderPos;
     private bool _advancing;
 
-    public PlayerService(ZvukService zvuk, CacheService cache, SettingsService settings)
+    public PlayerService(ZvukService zvuk, CacheService cache, SettingsService settings, ListeningHistoryStore history)
     {
         _zvuk = zvuk;
         _cache = cache;
         _settings = settings;
+        _history = history;
         _dispatcher = DispatcherQueue.GetForCurrentThread();
 
         Volume = settings.Volume;
@@ -148,6 +150,7 @@ public partial class PlayerService : ObservableObject
             UpdateSmtcDisplay(track);
             _positionTimer.Start();
             _player.Play();
+            _history.Record(track.ToSimpleTrack());
         }
         catch (Exception ex)
         {
