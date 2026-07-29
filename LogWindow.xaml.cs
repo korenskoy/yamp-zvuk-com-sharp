@@ -95,10 +95,18 @@ public sealed partial class LogWindow : Window
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
-        var package = new DataPackage();
-        package.SetText(DetailText.Text);
-        Clipboard.SetContent(package);
-        Clipboard.Flush();
+        try
+        {
+            var package = new DataPackage();
+            package.SetText(DetailText.Text);
+            Clipboard.SetContent(package);
+            // Clipboard.Flush() намеренно не вызываем: в unpackaged WinUI 3 он падает,
+            // а SetContent достаточно, пока приложение запущено.
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal("clipboard", $"Не удалось скопировать: {ex.Message}");
+        }
     }
 
     private void CloseDetail_Click(object sender, RoutedEventArgs e) => HideDetail();
