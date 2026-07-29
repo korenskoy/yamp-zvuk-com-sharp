@@ -12,6 +12,9 @@ public sealed partial class MainWindow : Window
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
     private readonly LogService _log;
+    private readonly ZvukService _zvuk;
+    private readonly List<NavigationViewItem> _playlistItems = new();
+    private bool _playlistsDirty = true;
 
     public MainWindow()
     {
@@ -26,17 +29,20 @@ public sealed partial class MainWindow : Window
         _navigation = AppServices.Get<NavigationService>();
         _player = AppServices.Get<PlayerService>();
         _log = AppServices.Get<LogService>();
+        _zvuk = AppServices.Get<ZvukService>();
 
         _navigation.Initialize(ContentFrame);
         PlayerBarControl.DataContext = _player;
 
         Nav.ItemInvoked += OnNavItemInvoked;
         Nav.BackRequested += (_, _) => _navigation.GoBack();
-        _navigation.Navigated += (_, _) =>
+        _navigation.Navigated += async (_, _) =>
         {
             Nav.IsBackEnabled = _navigation.CanGoBack;
             SyncSelection();
+            await LoadSidebarPlaylistsAsync();
         };
+        _zvuk.ClientChanged += (_, _) => _playlistsDirty = true;
         _player.ErrorOccurred += (_, message) =>
         {
             ShowError(message);
@@ -69,11 +75,19 @@ public sealed partial class MainWindow : Window
             SyncSelection();
             return;
         }
+        if (tag.StartsWith("playlist:", StringComparison.Ordinal))
+        {
+            _navigation.Navigate<PlaylistPage>(tag["playlist:".Length..]);
+            return;
+        }
         var target = tag switch
         {
             "home" => typeof(HomePage),
+            "popular" => typeof(PopularPage),
             "search" => typeof(SearchPage),
             "library" => typeof(LibraryPage),
+            "history" => typeof(HistoryPage),
+            "wave" => typeof(WavePage),
             "login" => typeof(LoginPage),
             _ => null
         };
@@ -87,11 +101,47 @@ public sealed partial class MainWindow : Window
         Nav.SelectedItem = ContentFrame.CurrentSourcePageType switch
         {
             var t when t == typeof(HomePage) => Nav.MenuItems[0],
-            var t when t == typeof(SearchPage) => Nav.MenuItems[1],
-            var t when t == typeof(LibraryPage) => Nav.MenuItems[2],
+            var t when t == typeof(PopularPage) => Nav.MenuItems[1],
+            var t when t == typeof(SearchPage) => Nav.MenuItems[2],
+            var t when t == typeof(LibraryPage) => Nav.MenuItems[3],
+            var t when t == typeof(HistoryPage) => Nav.MenuItems[4],
+            var t when t == typeof(WavePage) => Nav.MenuItems[5],
             var t when t == typeof(LoginPage) => LoginNavItem,
             _ => Nav.SelectedItem
         };
+    }
+
+    /// <summary>Плейлисты пользователя в сайдбаре (как секция «Плейлисты» в оригинале). Ленивая загрузка по флагу.</summary>
+    private async Task LoadSidebarPlaylistsAsync()
+    {
+        if (!_playlistsDirty) return;
+        _playlistsDirty = false;
+
+        foreach (var item in _playlistItems) Nav.MenuItems.Remove(item);
+        _playlistItems.Clear();
+
+        if (!_zvuk.IsAuthorized) return;
+        try
+        {
+            var cache = AppServices.Get<CacheService>();
+            var ids = await cache.GetUserPlaylistIdsAsync();
+            var playlists = await cache.GetSimplePlaylistsAsync(ids);
+            foreach (var p in playlists)
+            {
+                var item = new NavigationViewItem
+                {
+                    Content = p.Title,
+                    Tag = $"playlist:{p.Id}",
+                    Icon = new FontIcon { Glyph = "\uE8FD" }
+                };
+                _playlistItems.Add(item);
+                Nav.MenuItems.Add(item);
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal("sidebar", $"Не удалось загрузить плейлисты: {ex.Message}");
+        }
     }
 
     private void ShowError(string message)

@@ -29,9 +29,14 @@
             OpenPaneLength="220"
             PaneDisplayMode="Left">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Популярное" Tag="home">
+                <NavigationViewItem Content="Главная" Tag="home">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8B9;" />
+                        <FontIcon Glyph="&#xE90B;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Популярное" Tag="popular">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE735;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Поиск" Tag="search">
@@ -39,11 +44,22 @@
                         <FontIcon Glyph="&#xE721;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Моя музыка" Tag="library">
+                <NavigationViewItem Content="Моя коллекция" Tag="library">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8F1;" />
+                        <FontIcon Glyph="&#xEB52;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="История" Tag="history">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE823;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Волна" Tag="wave">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8D6;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItemHeader Content="Плейлисты" />
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Журнал" Tag="logs">

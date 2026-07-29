@@ -6,7 +6,7 @@
     <Grid>
         <ScrollViewer Padding="24">
             <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Моя музыка" />
+                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Моя коллекция" />
 
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
