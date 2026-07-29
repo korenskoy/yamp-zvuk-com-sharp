@@ -14,6 +14,7 @@
             <conv:BoolBrushConverter x:Key="BoolBrush" />
             <conv:BoolVisibilityConverter x:Key="BoolVisibility" />
             <conv:BoolNotConverter x:Key="BoolNot" />
+            <conv:StringVisibilityConverter x:Key="StringVisibility" />
             <conv:RepeatGlyphConverter x:Key="RepeatGlyph" />
             <conv:RepeatBrushConverter x:Key="RepeatBrush" />
 

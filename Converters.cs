@@ -61,6 +61,16 @@ public sealed class BoolNotConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, string language) => value is not true;
 }
 
+/// <summary>string → Visibility (Visible, если строка непустая).</summary>
+public sealed class StringVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is string { Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>RepeatMode → глиф кнопки повтора.</summary>
 public sealed class RepeatGlyphConverter : IValueConverter
 {

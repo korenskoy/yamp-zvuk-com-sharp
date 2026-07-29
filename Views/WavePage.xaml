@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ZvukPlayer.Views.WavePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <ScrollViewer Padding="24">
+            <StackPanel MaxWidth="560" Spacing="12">
+                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Волна" />
+
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Настроение" />
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Энергия" />
+                <Slider Maximum="1" Minimum="0" StepFrequency="0.01" Value="{Binding Energy, Mode=TwoWay}" />
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Веселье" />
+                <Slider Maximum="1" Minimum="0" StepFrequency="0.01" Value="{Binding Fun, Mode=TwoWay}" />
+
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Жанры" />
+                <ItemsControl ItemsSource="{Binding Genres}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Margin="0,0,16,0" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Язык" />
+                        <ComboBox
+                            HorizontalAlignment="Stretch"
+                            SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="Любой" />
+                            <ComboBoxItem Content="Русское" />
+                            <ComboBoxItem Content="Зарубежное" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Популярность" />
+                        <ComboBox
+                            HorizontalAlignment="Stretch"
+                            SelectedIndex="{Binding PopularityIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="Все" />
+                            <ComboBoxItem Content="Редкое" />
+                            <ComboBoxItem Content="Популярное" />
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <CheckBox Content="Без слов" IsChecked="{Binding Instrumental, Mode=TwoWay}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button
+                        Command="{Binding LaunchCommand}"
+                        Content="Запустить волну"
+                        IsEnabled="{Binding IsLoading, Converter={StaticResource BoolNot}}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button Command="{Binding ResetCommand}" Content="Сбросить" />
+                </StackPanel>
+
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{Binding StatusMessage}"
+                    Visibility="{Binding StatusMessage, Converter={StaticResource StringVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <ProgressRing
+            Width="48"
+            Height="48"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{Binding IsLoading}"
+            Visibility="{Binding IsLoading, Converter={StaticResource BoolVisibility}}" />
+
+        <InfoBar
+            x:Name="ErrorBar"
+            Margin="24"
+            VerticalAlignment="Top"
+            IsOpen="False"
+            Severity="Error" />
+    </Grid>
+</Page>

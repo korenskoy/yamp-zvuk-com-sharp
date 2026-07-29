@@ -30,6 +30,7 @@ public partial class PlayerService : ObservableObject
     private List<int> _order = new();
     private int _orderPos;
     private bool _advancing;
+    private WaveParams? _waveParams;
 
     public PlayerService(ZvukService zvuk, CacheService cache, SettingsService settings, ListeningHistoryStore history)
     {
@@ -95,10 +96,23 @@ public partial class PlayerService : ObservableObject
     public async Task PlayQueue(IReadOnlyList<TrackItem> tracks, int startIndex)
     {
         if (tracks.Count == 0) return;
+        _waveParams = null;
         _tracks = tracks.ToList();
         Queue.Clear();
         foreach (var t in _tracks) Queue.Add(t);
         BuildOrder(startIndex);
+        await PlayCurrentAsync();
+    }
+
+    /// <summary>Очередь персональной волны: в конце очереди догружаются новые треки (loadMoreWave в оригинале).</summary>
+    public async Task PlayWaveQueue(IReadOnlyList<TrackItem> tracks, WaveParams waveParams)
+    {
+        if (tracks.Count == 0) return;
+        _waveParams = waveParams;
+        _tracks = tracks.ToList();
+        Queue.Clear();
+        foreach (var t in _tracks) Queue.Add(t);
+        BuildOrder(0);
         await PlayCurrentAsync();
     }
 
@@ -193,6 +207,43 @@ public partial class PlayerService : ObservableObject
     {
         if (CanMove(1)) { Move(1); await PlayCurrentAsync(); }
         else if (_settings.Repeat == RepeatMode.All && _order.Count > 0) { _orderPos = 0; await PlayCurrentAsync(); }
+        else if (_waveParams != null) await LoadMoreWaveAsync();
+    }
+
+    /// <summary>Автопродолжение волны: догрузить 25 треков с теми же параметрами и играть дальше.</summary>
+    private async Task LoadMoreWaveAsync()
+    {
+        var p = _waveParams;
+        if (p == null || IsLoading) return;
+        IsLoading = true;
+        try
+        {
+            var tracks = await _zvuk.Client.GetPersonalWaveAsync(25, p.Energy, p.Fun, p.Genres, p.Language, p.Instrumental, p.Popularity);
+            var items = TrackItem.FromTracks(tracks.Where(t => t.Id.Length > 0));
+            if (items.Count == 0)
+            {
+                IsPlaying = false;
+                return;
+            }
+            var start = _tracks.Count;
+            _tracks.AddRange(items);
+            for (var i = 0; i < items.Count; i++)
+            {
+                Queue.Add(items[i]);
+                _order.Add(start + i);
+            }
+            Move(1);
+            await PlayCurrentAsync();
+        }
+        catch (Exception ex)
+        {
+            IsPlaying = false;
+            ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex));
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
