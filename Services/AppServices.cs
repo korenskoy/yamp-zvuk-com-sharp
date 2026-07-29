@@ -14,6 +14,7 @@ public static class AppServices
         services.AddSingleton<SettingsService>();
         services.AddSingleton<LogService>();
         services.AddSingleton<ZvukService>();
+        services.AddSingleton<CacheService>();
         services.AddSingleton<NavigationService>();
         services.AddSingleton<PlayerService>();
         _provider = services.BuildServiceProvider();

@@ -9,12 +9,14 @@ namespace ZvukPlayer.ViewModels;
 public partial class LibraryViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
 
-    public LibraryViewModel(ZvukService zvuk, NavigationService navigation, PlayerService player)
+    public LibraryViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
     {
         _zvuk = zvuk;
+        _cache = cache;
         _navigation = navigation;
         _player = player;
     }
@@ -34,17 +36,13 @@ public partial class LibraryViewModel : ObservableObject
         Error = null;
         try
         {
-            var likedTask = _zvuk.Client.GetLikedTracksAsync();
+            var likedTask = _cache.GetLikedTracksAsync();
             var collectionTask = _zvuk.Client.GetPaginatedCollectionAsync(
                 withPlaylists: true, withReleases: true, withArtists: true);
             await Task.WhenAll(likedTask, collectionTask);
 
             Tracks.Clear();
-            var likedIds = likedTask.Result.Select(t => t.Id).ToArray();
-            var fullTracks = await _zvuk.Client.GetTracksAsync(likedIds);
-            var byId = fullTracks.ToDictionary(t => t.Id);
-            var tracks = TrackItem.FromTracks(likedIds.Where(byId.ContainsKey).Select(id => byId[id]));
-            foreach (var t in tracks) Tracks.Add(t);
+            foreach (var t in TrackItem.FromTracks(likedTask.Result)) Tracks.Add(t);
 
             Sections.Clear();
             var collection = collectionTask.Result;

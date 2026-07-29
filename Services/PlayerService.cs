@@ -19,6 +19,7 @@ namespace ZvukPlayer.Services;
 public partial class PlayerService : ObservableObject
 {
     private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly SettingsService _settings;
     private readonly MediaPlayer _player = new();
     private readonly DispatcherQueue _dispatcher;
@@ -29,9 +30,10 @@ public partial class PlayerService : ObservableObject
     private int _orderPos;
     private bool _advancing;
 
-    public PlayerService(ZvukService zvuk, SettingsService settings)
+    public PlayerService(ZvukService zvuk, CacheService cache, SettingsService settings)
     {
         _zvuk = zvuk;
+        _cache = cache;
         _settings = settings;
         _dispatcher = DispatcherQueue.GetForCurrentThread();
 
@@ -138,11 +140,11 @@ public partial class PlayerService : ObservableObject
         IsLoading = true;
         try
         {
-            var stream = await _zvuk.Client.GetDirectStreamURLAsync(track.Id, _settings.Quality);
-            if (stream == null || string.IsNullOrEmpty(stream.Stream))
+            var url = await _cache.ResolveStreamUrlAsync(track.Id, _settings.Quality);
+            if (string.IsNullOrEmpty(url))
                 throw new InvalidOperationException("Пустой URL потока");
 
-            _player.Source = MediaSource.CreateFromUri(new Uri(stream.Stream));
+            _player.Source = MediaSource.CreateFromUri(new Uri(url));
             UpdateSmtcDisplay(track);
             _positionTimer.Start();
             _player.Play();
@@ -234,7 +236,12 @@ public partial class PlayerService : ObservableObject
             var ok = track.IsLiked
                 ? await _zvuk.Client.UnlikeTrackAsync(track.Id)
                 : await _zvuk.Client.LikeTrackAsync(track.Id);
-            if (ok) track.IsLiked = !track.IsLiked;
+            if (ok)
+            {
+                track.IsLiked = !track.IsLiked;
+                _cache.InvalidateLikedTracks();
+                _cache.InvalidateTrack(track.Id);
+            }
         }
         catch (Exception ex) { ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex)); }
     }
@@ -247,7 +254,7 @@ public partial class PlayerService : ObservableObject
         LyricsLoading = true;
         try
         {
-            var lyrics = await _zvuk.Client.GetLyricsAsync(track.Id);
+            var lyrics = await _cache.GetLyricsAsync(track.Id);
             LyricsText = lyrics?.LyricsText is { Length: > 0 } text ? text : "Текст не найден.";
         }
         catch (Exception ex) { LyricsText = ZvukService.FriendlyError(ex); }

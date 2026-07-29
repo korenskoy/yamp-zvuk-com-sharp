@@ -10,13 +10,15 @@ namespace ZvukPlayer.ViewModels;
 public partial class ArtistViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
     private string _artistId = "";
 
-    public ArtistViewModel(ZvukService zvuk, NavigationService navigation, PlayerService player)
+    public ArtistViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
     {
         _zvuk = zvuk;
+        _cache = cache;
         _navigation = navigation;
         _player = player;
     }
@@ -41,7 +43,7 @@ public partial class ArtistViewModel : ObservableObject
         Error = null;
         try
         {
-            var artist = await _zvuk.Client.GetArtistAsync(artistId,
+            var artist = await _cache.GetArtistAsync(artistId,
                 withReleases: true, withPopularTracks: true, withRelatedArtists: true, withDescription: true);
             if (artist == null)
             {
@@ -84,7 +86,7 @@ public partial class ArtistViewModel : ObservableObject
             var ok = IsLiked
                 ? await _zvuk.Client.UnlikeArtistAsync(_artistId)
                 : await _zvuk.Client.LikeArtistAsync(_artistId);
-            if (ok) IsLiked = !IsLiked;
+            if (ok) { IsLiked = !IsLiked; _cache.InvalidateArtist(_artistId); }
         }
         catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
     }

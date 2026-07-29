@@ -14,7 +14,8 @@ public sealed partial class ArtistPage : Page
     {
         InitializeComponent();
         ViewModel = new ArtistViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
+            AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(),
+            AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
         DataContext = ViewModel;
     }
 

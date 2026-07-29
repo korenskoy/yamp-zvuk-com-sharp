@@ -9,12 +9,14 @@ namespace ZvukPlayer.ViewModels;
 public partial class PlaylistViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly PlayerService _player;
     private string _playlistId = "";
 
-    public PlaylistViewModel(ZvukService zvuk, PlayerService player)
+    public PlaylistViewModel(ZvukService zvuk, CacheService cache, PlayerService player)
     {
         _zvuk = zvuk;
+        _cache = cache;
         _player = player;
     }
 
@@ -37,11 +39,11 @@ public partial class PlaylistViewModel : ObservableObject
         try
         {
             // У Playlist нет CollectionItemData — лайк определяем по составу коллекции.
-            var playlistTask = _zvuk.Client.GetPlaylistAsync(playlistId);
-            var collectionTask = _zvuk.IsAuthorized
-                ? _zvuk.Client.GetUserPlaylistsAsync()
-                : Task.FromResult((IReadOnlyList<ZvukApiSharp.Models.CollectionItem>)Array.Empty<ZvukApiSharp.Models.CollectionItem>());
-            await Task.WhenAll(playlistTask, collectionTask);
+            var playlistTask = _cache.GetPlaylistAsync(playlistId);
+            var likedIdsTask = _zvuk.IsAuthorized
+                ? _cache.GetUserPlaylistIdsAsync()
+                : Task.FromResult((IReadOnlyList<string>)Array.Empty<string>());
+            await Task.WhenAll(playlistTask, likedIdsTask);
 
             var playlist = playlistTask.Result;
             if (playlist == null)
@@ -53,7 +55,7 @@ public partial class PlaylistViewModel : ObservableObject
             Title = playlist.Title;
             Description = playlist.Description ?? "";
             DurationString = FormatDuration(playlist.Duration);
-            IsLiked = collectionTask.Result.Any(c => c.Id == playlistId);
+            IsLiked = likedIdsTask.Result.Contains(playlistId);
 
             Tracks.Clear();
             foreach (var t in TrackItem.FromSimple(playlist.Tracks)) Tracks.Add(t);
@@ -79,7 +81,12 @@ public partial class PlaylistViewModel : ObservableObject
             var ok = IsLiked
                 ? await _zvuk.Client.UnlikePlaylistAsync(_playlistId)
                 : await _zvuk.Client.LikePlaylistAsync(_playlistId);
-            if (ok) IsLiked = !IsLiked;
+            if (ok)
+            {
+                IsLiked = !IsLiked;
+                _cache.InvalidatePlaylist(_playlistId);
+                _cache.InvalidateUserPlaylists();
+            }
         }
         catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
     }

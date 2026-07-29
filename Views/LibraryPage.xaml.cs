@@ -14,7 +14,8 @@ public sealed partial class LibraryPage : Page
     {
         InitializeComponent();
         ViewModel = new LibraryViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
+            AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(),
+            AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
         DataContext = ViewModel;
     }
 

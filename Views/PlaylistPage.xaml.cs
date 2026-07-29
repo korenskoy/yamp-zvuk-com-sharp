@@ -13,7 +13,7 @@ public sealed partial class PlaylistPage : Page
     public PlaylistPage()
     {
         InitializeComponent();
-        ViewModel = new PlaylistViewModel(AppServices.Get<ZvukService>(), AppServices.Get<PlayerService>());
+        ViewModel = new PlaylistViewModel(AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(), AppServices.Get<PlayerService>());
         DataContext = ViewModel;
     }
 

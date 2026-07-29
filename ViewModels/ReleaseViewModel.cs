@@ -10,13 +10,15 @@ namespace ZvukPlayer.ViewModels;
 public partial class ReleaseViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
+    private readonly CacheService _cache;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
     private string _releaseId = "";
 
-    public ReleaseViewModel(ZvukService zvuk, NavigationService navigation, PlayerService player)
+    public ReleaseViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
     {
         _zvuk = zvuk;
+        _cache = cache;
         _navigation = navigation;
         _player = player;
     }
@@ -40,7 +42,7 @@ public partial class ReleaseViewModel : ObservableObject
         Error = null;
         try
         {
-            var release = await _zvuk.Client.GetReleaseAsync(releaseId);
+            var release = await _cache.GetReleaseAsync(releaseId);
             if (release == null)
             {
                 Error = "Релиз не найден.";
@@ -79,7 +81,7 @@ public partial class ReleaseViewModel : ObservableObject
             var ok = IsLiked
                 ? await _zvuk.Client.UnlikeReleaseAsync(_releaseId)
                 : await _zvuk.Client.LikeReleaseAsync(_releaseId);
-            if (ok) IsLiked = !IsLiked;
+            if (ok) { IsLiked = !IsLiked; _cache.InvalidateRelease(_releaseId); }
         }
         catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
     }
