@@ -38,13 +38,16 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="56" />
                                 </Grid.ColumnDefinitions>
-                                <Border
-                                    Width="40"
-                                    Height="40"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    CornerRadius="4">
-                                    <Image Source="{Binding Track.CoverUrl}" Stretch="UniformToFill" />
-                                </Border>
+                                <Grid Width="40" Height="40">
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                        CornerRadius="4" />
+                                    <Rectangle RadiusX="4" RadiusY="4">
+                                        <Rectangle.Fill>
+                                            <ImageBrush ImageSource="{Binding Track.CoverUrl}" Stretch="UniformToFill" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </Grid>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Track.Title}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock

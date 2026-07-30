@@ -12,13 +12,16 @@
                         <ColumnDefinition Width="200" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border
-                        Width="200"
-                        Height="200"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="100">
-                        <Image Source="{Binding CoverUrl}" Stretch="UniformToFill" />
-                    </Border>
+                    <Grid Width="200" Height="200">
+                        <Border
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="12" />
+                        <Rectangle RadiusX="12" RadiusY="12">
+                            <Rectangle.Fill>
+                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="8">
                         <TextBlock
                             Style="{StaticResource TitleTextBlockStyle}"

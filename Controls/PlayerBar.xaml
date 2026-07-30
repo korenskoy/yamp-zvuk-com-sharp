@@ -21,13 +21,16 @@
                 <ColumnDefinition Width="48" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border
-                Width="48"
-                Height="48"
-                Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
-                CornerRadius="4">
-                <Image Source="{Binding CurrentTrack.CoverUrl}" Stretch="UniformToFill" />
-            </Border>
+            <Grid Width="48" Height="48">
+                <Border
+                    Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                    CornerRadius="4" />
+                <Rectangle RadiusX="4" RadiusY="4">
+                    <Rectangle.Fill>
+                        <ImageBrush ImageSource="{Binding CurrentTrack.CoverUrl}" Stretch="UniformToFill" />
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="{Binding CurrentTrack.Title}" TextTrimming="CharacterEllipsis" />
                 <TextBlock

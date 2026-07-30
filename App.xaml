@@ -41,13 +41,16 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="56" />
                     </Grid.ColumnDefinitions>
-                    <Border
-                        Width="40"
-                        Height="40"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="4">
-                        <Image Source="{Binding CoverUrl}" Stretch="UniformToFill" />
-                    </Border>
+                    <Grid Width="40" Height="40">
+                        <Border
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="4" />
+                        <Rectangle RadiusX="4" RadiusY="4">
+                            <Rectangle.Fill>
+                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                         <TextBlock
@@ -76,13 +79,16 @@
             <!-- Карточка релиза/артиста/плейлиста -->
             <DataTemplate x:Key="CardItemTemplate">
                 <StackPanel Width="152" Spacing="6">
-                    <Border
-                        Width="152"
-                        Height="152"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8">
-                        <Image Source="{Binding CoverUrl}" Stretch="UniformToFill" />
-                    </Border>
+                    <Grid Width="152" Height="152">
+                        <Border
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="{Binding CoverRadius}" />
+                        <Rectangle RadiusX="{Binding CoverRadius}" RadiusY="{Binding CoverRadius}">
+                            <Rectangle.Fill>
+                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
                     <TextBlock
                         MaxLines="2"
                         Text="{Binding Title}"

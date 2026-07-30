@@ -13,7 +13,8 @@ public sealed class CardItem
     public string Title { get; init; } = "";
     public string? Subtitle { get; init; }
     public string? CoverUrl { get; init; }
-    public bool Round => Kind == CardKind.Artist;
+    /// <summary>Радиус скругления обложки: артисты — круг, остальные — 8.</summary>
+    public double CoverRadius => Kind == CardKind.Artist ? 76 : 8;
 
     public static CardItem FromRelease(SimpleRelease r) => new()
     {
