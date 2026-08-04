@@ -75,6 +75,15 @@ public sealed class CardSection
     public IReadOnlyList<CardItem> Items { get; init; } = Array.Empty<CardItem>();
 }
 
+/// <summary>Секция с нумерованным списком треков редакционного плейлиста
+/// (grid-секции типа "content" в «Популярном», как в оригинале). Очередь — весь плейлист.</summary>
+public sealed class TrackListSection
+{
+    public string Title { get; init; } = "";
+    public string PlaylistId { get; init; } = "";
+    public IReadOnlyList<TrackItem> Tracks { get; init; } = Array.Empty<TrackItem>();
+}
+
 /// <summary>Трек в списках и очереди воспроизведения.</summary>
 public partial class TrackItem : ObservableObject
 {

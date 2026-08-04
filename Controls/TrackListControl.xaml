@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ZvukPlayer.Controls.TrackListControl"
+    x:Name="Self"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZvukPlayer">
+    <!-- Нумерованный двухколоночный список треков (порт popularTracksSection у артиста
+         и trackListSection в «Популярном» из yamp-zvuk-com). Подсветка текущего трека:
+         акцентная подложка + иконка на обложке + акцентный заголовок. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="NumberedTrackRow">
+            <Grid Padding="8,4" Tapped="Row_Tapped">
+                <Border
+                    Background="{ThemeResource AccentFillColorTertiaryBrush}"
+                    CornerRadius="6"
+                    Visibility="{Binding IsCurrent, Converter={StaticResource BoolVisibility}}" />
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="36" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{Binding Number}" />
+                    <Grid
+                        Grid.Column="1"
+                        Width="36"
+                        Height="36">
+                        <Border
+                            Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                            CornerRadius="4" />
+                        <Rectangle RadiusX="4" RadiusY="4">
+                            <Rectangle.Fill>
+                                <ImageBrush local:CachedImage.Source="{Binding Track.CoverUrl}" Stretch="UniformToFill" />
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <Grid
+                            Background="#73000000"
+                            CornerRadius="4"
+                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolVisibility}}">
+                            <FontIcon
+                                FontSize="12"
+                                Foreground="White"
+                                Glyph="{Binding IsPlaying, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xE767;|&#xE768;'}" />
+                        </Grid>
+                    </Grid>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock
+                            Foreground="{Binding IsCurrent, Converter={StaticResource BoolAccentBrush}}"
+                            Text="{Binding Track.Title}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{Binding Track.ArtistsString}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        Click="Like_Click"
+                        Style="{ThemeResource IconButton}"
+                        ToolTipService.ToolTip="Нравится"
+                        Visibility="{Binding ShowLike, ElementName=Self, Converter={StaticResource BoolVisibility}}">
+                        <FontIcon
+                            FontSize="12"
+                            Foreground="{Binding Track.IsLiked, Converter={StaticResource BoolBrush}}"
+                            Glyph="{Binding Track.IsLiked, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xEB52;|&#xEB51;'}" />
+                    </Button>
+                    <TextBlock
+                        Grid.Column="4"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{Binding Track.DurationString}" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ItemsControl x:Name="LeftList" ItemTemplate="{StaticResource NumberedTrackRow}" />
+        <ItemsControl
+            x:Name="RightList"
+            Grid.Column="1"
+            ItemTemplate="{StaticResource NumberedTrackRow}" />
+    </Grid>
+</UserControl>

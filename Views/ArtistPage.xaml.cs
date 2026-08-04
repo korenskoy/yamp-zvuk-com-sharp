@@ -17,6 +17,8 @@ public sealed partial class ArtistPage : Page
             AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(),
             AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
         DataContext = ViewModel;
+        PopularTracksList.TrackClicked += async (_, index) => await ViewModel.PlayAt(index);
+        PopularTracksList.LikeClicked += async (_, track) => await ViewModel.ToggleTrackLike(track);
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -31,11 +33,6 @@ public sealed partial class ArtistPage : Page
                 ErrorBar.IsOpen = true;
             }
         }
-    }
-
-    private async void TrackList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is TrackItem track) await ViewModel.PlayTrack(track);
     }
 
     private void CardList_ItemClick(object sender, ItemClickEventArgs e)

@@ -71,6 +71,19 @@ public sealed class StringVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>bool → акцентная/обычная кисть текста (подсветка текущего трека в списках).</summary>
+public sealed class BoolAccentBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        var key = value is true ? "AccentTextFillColorPrimaryBrush" : "TextFillColorPrimaryBrush";
+        return (Brush)Application.Current.Resources[key];
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>RepeatMode → глиф кнопки повтора.</summary>
 public sealed class RepeatGlyphConverter : IValueConverter
 {

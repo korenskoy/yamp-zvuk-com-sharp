@@ -3,6 +3,7 @@
     x:Class="ZvukPlayer.Views.ArtistPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ZvukPlayer.Controls"
     xmlns:local="using:ZvukPlayer">
     <Grid>
         <ScrollViewer Padding="24">
@@ -56,13 +57,12 @@
 
                 <!-- Популярные треки -->
                 <StackPanel Spacing="8" Visibility="{Binding PopularTracks.Count, Converter={StaticResource BoolVisibility}}">
-                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Популярное" />
-                    <ListView
-                        IsItemClickEnabled="True"
-                        ItemClick="TrackList_ItemClick"
-                        ItemTemplate="{StaticResource TrackItemTemplate}"
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Популярные треки" />
+                    <controls:TrackListControl
+                        x:Name="PopularTracksList"
+                        DisplayCount="12"
                         ItemsSource="{Binding PopularTracks}"
-                        SelectionMode="None" />
+                        ShowLike="True" />
                 </StackPanel>
 
                 <!-- Релизы -->

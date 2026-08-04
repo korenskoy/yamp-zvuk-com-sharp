@@ -11,14 +11,17 @@ public partial class PopularViewModel : ObservableObject
 {
     private readonly CacheService _cache;
     private readonly NavigationService _navigation;
+    private readonly PlayerService _player;
 
-    public PopularViewModel(CacheService cache, NavigationService navigation)
+    public PopularViewModel(CacheService cache, NavigationService navigation, PlayerService player)
     {
         _cache = cache;
         _navigation = navigation;
+        _player = player;
     }
 
-    public ObservableCollection<CardSection> Sections { get; } = new();
+    /// <summary>Секции вперемешку: CardSection (карточки) и TrackListSection (треки, grid type "content").</summary>
+    public ObservableCollection<object> Sections { get; } = new();
 
     [ObservableProperty] public partial bool IsLoading { get; private set; }
     [ObservableProperty] public partial string? Error { get; private set; }
@@ -34,6 +37,13 @@ public partial class PopularViewModel : ObservableObject
             Sections.Clear();
             foreach (var section in grid.Sections.Where(s => s.Enabled && s.Header != null && s.Data.Count > 0))
             {
+                // Секция типа "content" — треки редакционного плейлиста (как «ГЛАВНОЕ» в оригинале).
+                if (section.Type == "content" && section.PlaylistIds.Count > 0)
+                {
+                    var tracksSection = await LoadTrackListSectionAsync(section);
+                    if (tracksSection != null) Sections.Add(tracksSection);
+                    continue;
+                }
                 var items = await LoadSectionItemsAsync(section);
                 if (items.Count > 0)
                     Sections.Add(new CardSection { Title = section.Header!.Title, Items = items });
@@ -63,6 +73,24 @@ public partial class PopularViewModel : ObservableObject
                 .Select(CardItem.FromArtist));
         return cards;
     }
+
+    /// <summary>Content-секция: первый плейлист грузится целиком — в оригинале очередь строится из всех его треков.</summary>
+    private async Task<TrackListSection?> LoadTrackListSectionAsync(GridSection section)
+    {
+        var playlistId = section.PlaylistIds[0];
+        var playlist = await _cache.GetPlaylistAsync(playlistId);
+        if (playlist == null || playlist.Tracks.Count == 0) return null;
+        return new TrackListSection
+        {
+            Title = section.Header!.Title,
+            PlaylistId = playlistId,
+            Tracks = TrackItem.FromSimple(playlist.Tracks)
+        };
+    }
+
+    public Task PlayAt(TrackListSection section, int index) => _player.PlayQueue(section.Tracks, index);
+
+    public void OpenSection(TrackListSection section) => _navigation.Navigate<PlaylistPage>(section.PlaylistId);
 
     public void OpenCard(CardItem card)
     {

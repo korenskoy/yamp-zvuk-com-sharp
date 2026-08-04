@@ -17,6 +17,7 @@
             <conv:StringVisibilityConverter x:Key="StringVisibility" />
             <conv:RepeatGlyphConverter x:Key="RepeatGlyph" />
             <conv:RepeatBrushConverter x:Key="RepeatBrush" />
+            <conv:BoolAccentBrushConverter x:Key="BoolAccentBrush" />
 
             <!-- Кисти консоли журнала (тут, а не в Window.Resources окна — см. грабли №7 в AGENTS.md) -->
             <SolidColorBrush x:Key="LogCyanBrush" Color="#4EC9B0" />

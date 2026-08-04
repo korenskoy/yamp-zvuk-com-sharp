@@ -91,8 +91,25 @@ public partial class ArtistViewModel : ObservableObject
         catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
     }
 
-    public Task PlayTrack(TrackItem track) =>
-        _player.PlayQueue(PopularTracks.ToArray(), PopularTracks.IndexOf(track));
+    public Task PlayAt(int index) => _player.PlayQueue(PopularTracks.ToArray(), index);
+
+    /// <summary>Лайк трека из списка (та же механика, что в PlayerService.ToggleLikeCurrent).</summary>
+    public async Task ToggleTrackLike(TrackItem track)
+    {
+        try
+        {
+            var ok = track.IsLiked
+                ? await _zvuk.Client.UnlikeTrackAsync(track.Id)
+                : await _zvuk.Client.LikeTrackAsync(track.Id);
+            if (ok)
+            {
+                track.IsLiked = !track.IsLiked;
+                _cache.InvalidateLikedTracks();
+                _cache.InvalidateTrack(track.Id);
+            }
+        }
+        catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
+    }
 
     public void OpenCard(CardItem card)
     {
