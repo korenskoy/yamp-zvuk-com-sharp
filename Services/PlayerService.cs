@@ -142,7 +142,8 @@ public partial class PlayerService : ObservableObject
             _order = _order.OrderBy(_ => rnd.Next()).ToList();
             _order.Insert(0, startIndex);
         }
-        _orderPos = 0;
+        // В оригинале: shuffle — стартовый трек первым (queueIndex=0), иначе queueIndex=startIndex.
+        _orderPos = Math.Max(0, _order.IndexOf(startIndex));
         OnPropertyChanged(nameof(HasQueue));
         OnPropertyChanged(nameof(CurrentQueueIndex));
     }
