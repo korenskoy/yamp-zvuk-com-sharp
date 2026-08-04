@@ -53,7 +53,7 @@ public sealed partial class PopularPage : Page
         public required DataTemplate CardTemplate { get; init; }
         public required DataTemplate TrackListTemplate { get; init; }
 
-        protected override DataTemplate SelectTemplateCore(object item) =>
+        protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) =>
             item is TrackListSection ? TrackListTemplate : CardTemplate;
     }
 }

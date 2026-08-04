@@ -20,6 +20,12 @@ public partial class PopularViewModel : ObservableObject
         _player = player;
     }
 
+    /// <summary>Секции грида, которые не нужно отображать (как ignoredGridSections в оригинале).</summary>
+    private static readonly HashSet<string> IgnoredGridSections = new(StringComparer.Ordinal)
+    {
+        "top_100_artists_new_web"
+    };
+
     /// <summary>Секции вперемешку: CardSection (карточки) и TrackListSection (треки, grid type "content").</summary>
     public ObservableCollection<object> Sections { get; } = new();
 
@@ -37,16 +43,20 @@ public partial class PopularViewModel : ObservableObject
             Sections.Clear();
             foreach (var section in grid.Sections.Where(s => s.Enabled && s.Header != null && s.Data.Count > 0))
             {
-                // Секция типа "content" — треки редакционного плейлиста (как «ГЛАВНОЕ» в оригинале).
-                if (section.Type == "content" && section.PlaylistIds.Count > 0)
+                // В оригинале обрабатываются только listing (карточки) и content (треки),
+                // остальные типы пропускаются; часть списков скрыта по имени (ignoredGridSections).
+                switch (section.Type)
                 {
-                    var tracksSection = await LoadTrackListSectionAsync(section);
-                    if (tracksSection != null) Sections.Add(tracksSection);
-                    continue;
+                    case "content" when section.PlaylistIds.Count > 0:
+                        var tracksSection = await LoadTrackListSectionAsync(section);
+                        if (tracksSection != null) Sections.Add(tracksSection);
+                        break;
+                    case "listing" when !IgnoredGridSections.Contains(section.Content?.List ?? ""):
+                        var items = await LoadSectionItemsAsync(section);
+                        if (items.Count > 0)
+                            Sections.Add(new CardSection { Title = section.Header!.Title, Items = items });
+                        break;
                 }
-                var items = await LoadSectionItemsAsync(section);
-                if (items.Count > 0)
-                    Sections.Add(new CardSection { Title = section.Header!.Title, Items = items });
             }
         }
         catch (Exception ex)
