@@ -32,6 +32,21 @@
                 <Setter Property="CornerRadius" Value="4" />
             </Style>
 
+            <!-- Контейнер карточки в горизонтальных рядах: отступ между карточками, без фона при наведении -->
+            <Style x:Key="CardRowItem" TargetType="ListViewItem">
+                <Setter Property="Margin" Value="0,0,12,0" />
+                <Setter Property="Padding" Value="4" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Background" Value="Transparent" />
+            </Style>
+            <!-- То же для грида развёрнутой секции -->
+            <Style x:Key="CardGridItem" TargetType="GridViewItem">
+                <Setter Property="Margin" Value="0,0,12,12" />
+                <Setter Property="Padding" Value="4" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Background" Value="Transparent" />
+            </Style>
+
             <!-- Строка трека: обложка, название, артисты, лайк, длительность -->
             <DataTemplate x:Key="TrackItemTemplate">
                 <Grid Padding="4,6" ColumnSpacing="12">
@@ -80,9 +95,10 @@
             <DataTemplate x:Key="CardItemTemplate">
                 <StackPanel Width="152" Spacing="6">
                     <Grid Width="152" Height="152">
-                        <Border
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            CornerRadius="{Binding CoverRadius}" />
+                        <Rectangle
+                            Fill="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            RadiusX="{Binding CoverRadius}"
+                            RadiusY="{Binding CoverRadius}" />
                         <Rectangle RadiusX="{Binding CoverRadius}" RadiusY="{Binding CoverRadius}">
                             <Rectangle.Fill>
                                 <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />

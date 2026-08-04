@@ -68,15 +68,22 @@
                     <ListView
                         IsItemClickEnabled="True"
                         ItemClick="CardList_ItemClick"
+                        ItemContainerStyle="{StaticResource CardRowItem}"
                         ItemTemplate="{StaticResource CardItemTemplate}"
                         ItemsSource="{Binding Related}"
-                        ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                        ScrollViewer.HorizontalScrollMode="Enabled"
+                        ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                        ScrollViewer.HorizontalScrollMode="Disabled"
+                        ScrollViewer.VerticalScrollBarVisibility="Hidden"
                         ScrollViewer.VerticalScrollMode="Disabled"
                         SelectionMode="None">
+                        <ListView.Resources>
+                            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+                            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+                            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+                        </ListView.Resources>
                         <ListView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="12" />
+                                <StackPanel Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                         </ListView.ItemsPanel>
                     </ListView>

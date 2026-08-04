@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ZvukPlayer.Controls.CardSectionControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="0,16,0,0" Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock
+                VerticalAlignment="Center"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{Binding Title}" />
+            <Button
+                Click="Expand_Click"
+                Style="{ThemeResource IconButton}"
+                ToolTipService.ToolTip="Показать все">
+                <FontIcon FontSize="14" Glyph="&#xE740;" />
+            </Button>
+        </StackPanel>
+        <!-- Один ряд без скролла: что не помещается — открывается кнопкой «Показать все» (как GridSheet в оригинале) -->
+        <ListView
+            IsItemClickEnabled="True"
+            ItemClick="Card_Click"
+            ItemContainerStyle="{StaticResource CardRowItem}"
+            ItemTemplate="{StaticResource CardItemTemplate}"
+            ItemsSource="{Binding Items}"
+            ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+            ScrollViewer.HorizontalScrollMode="Disabled"
+            ScrollViewer.VerticalScrollBarVisibility="Hidden"
+            ScrollViewer.VerticalScrollMode="Disabled"
+            SelectionMode="None">
+            <!-- Ховер/нажатие у карточек отключены: переопределяем кисти фона контейнера локально -->
+            <ListView.Resources>
+                <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+                <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+            </ListView.Resources>
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+        </ListView>
+    </StackPanel>
+</UserControl>

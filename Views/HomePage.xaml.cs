@@ -27,9 +27,4 @@ public sealed partial class HomePage : Page
             ErrorBar.IsOpen = true;
         }
     }
-
-    private void CardList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is CardItem card) ViewModel.OpenCard(card);
-    }
 }

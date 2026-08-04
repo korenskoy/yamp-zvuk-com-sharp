@@ -17,6 +17,8 @@ public sealed class NavigationService
 
     public bool CanGoBack => _frame?.CanGoBack ?? false;
 
+    public bool CanGoForward => _frame?.CanGoForward ?? false;
+
     public void Navigate(Type pageType, object? parameter = null) => _frame?.Navigate(pageType, parameter);
 
     public void Navigate<T>(object? parameter = null) => Navigate(typeof(T), parameter);
@@ -24,5 +26,10 @@ public sealed class NavigationService
     public void GoBack()
     {
         if (_frame?.CanGoBack == true) _frame.GoBack();
+    }
+
+    public void GoForward()
+    {
+        if (_frame?.CanGoForward == true) _frame.GoForward();
     }
 }

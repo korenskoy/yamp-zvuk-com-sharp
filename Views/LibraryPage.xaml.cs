@@ -34,9 +34,4 @@ public sealed partial class LibraryPage : Page
     {
         if (e.ClickedItem is TrackItem track) await ViewModel.PlayTrack(track);
     }
-
-    private void CardList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is CardItem card) ViewModel.OpenCard(card);
-    }
 }
