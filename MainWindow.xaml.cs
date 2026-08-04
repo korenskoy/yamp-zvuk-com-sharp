@@ -36,7 +36,6 @@ public sealed partial class MainWindow : Window
         PlayerBarControl.DataContext = _player;
         PlayerBarControl.CoverClicked += (_, _) => ShowCoverSheet();
         CoverSheet.DataContext = _player;
-        CoverSheet.CloseRequested += (_, _) => HideCoverSheet();
         CoverSheet.ArtistClicked += (_, id) =>
         {
             HideCoverSheet();
