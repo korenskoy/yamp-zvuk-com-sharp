@@ -2,9 +2,12 @@
 <UserControl
     x:Class="ZvukPlayer.Controls.CoverSheetControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZvukPlayer">
     <!-- Порт CoverSheetView из yamp-zvuk-com: карточка с большой обложкой и контролами.
-         Тап по карточке закрывает sheet (кнопки поглощают свои клики). -->
+         Карточка поглощает тапы (Root_Tapped = handled): в WinUI 3 Tapped всплывает даже от
+         Button, поэтому закрывать по тапу на карточку нельзя — закрытие только по затемнению
+         снаружи (CoverOverlay в MainWindow) и по Esc. -->
     <Border
         Width="450"
         HorizontalAlignment="Center"
@@ -16,14 +19,21 @@
         CornerRadius="16"
         Tapped="Root_Tapped">
         <StackPanel Spacing="16">
-            <!-- Обложка 600x600, radius 8, без тени (как в оригинале) -->
+            <!-- Обложка 600x600, radius 8, без тени (как в оригинале).
+                 Под ней — уже закешированная 96x96 из плеербара, чтобы не было серого прямоугольника,
+                 пока большая докачивается. -->
             <Grid Height="402">
                 <Border
                     Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
                     CornerRadius="8" />
                 <Rectangle RadiusX="8" RadiusY="8">
                     <Rectangle.Fill>
-                        <ImageBrush ImageSource="{Binding CurrentTrack.CoverUrlLarge}" Stretch="UniformToFill" />
+                        <ImageBrush local:CachedImage.Source="{Binding CurrentTrack.CoverUrl}" Stretch="UniformToFill" />
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle RadiusX="8" RadiusY="8">
+                    <Rectangle.Fill>
+                        <ImageBrush local:CachedImage.Source="{Binding CurrentTrack.CoverUrlLarge}" Stretch="UniformToFill" />
                     </Rectangle.Fill>
                 </Rectangle>
             </Grid>

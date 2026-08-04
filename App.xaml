@@ -62,7 +62,7 @@
                             CornerRadius="4" />
                         <Rectangle RadiusX="4" RadiusY="4">
                             <Rectangle.Fill>
-                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                <ImageBrush conv:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
                             </Rectangle.Fill>
                         </Rectangle>
                     </Grid>
@@ -101,7 +101,7 @@
                             RadiusY="{Binding CoverRadius}" />
                         <Rectangle RadiusX="{Binding CoverRadius}" RadiusY="{Binding CoverRadius}">
                             <Rectangle.Fill>
-                                <ImageBrush ImageSource="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                <ImageBrush conv:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
                             </Rectangle.Fill>
                         </Rectangle>
                     </Grid>
