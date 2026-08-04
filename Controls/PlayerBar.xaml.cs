@@ -13,10 +13,22 @@ public sealed partial class PlayerBar : UserControl
     private bool _scrubbing;
     private PlayerService? _player;
 
+    /// <summary>Тап по обложке текущего трека — показать CoverSheet.</summary>
+    public event EventHandler? CoverClicked;
+
     public PlayerBar()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+    }
+
+    private void Cover_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (_player?.CurrentTrack?.CoverUrlLarge != null)
+        {
+            CoverClicked?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+        }
     }
 
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)

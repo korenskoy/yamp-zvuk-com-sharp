@@ -83,5 +83,17 @@
             Severity="Error" />
 
         <controls:PlayerBar x:Name="PlayerBarControl" Grid.Row="3" />
+
+        <!-- Модальный оверлей: CoverSheet по клику на обложку в плеербаре (порт CoverSheetView) -->
+        <Grid
+            x:Name="CoverOverlay"
+            Grid.RowSpan="4"
+            Background="#66000000"
+            IsTabStop="True"
+            KeyDown="CoverOverlay_KeyDown"
+            Tapped="CoverOverlay_Tapped"
+            Visibility="Collapsed">
+            <controls:CoverSheetControl x:Name="CoverSheet" />
+        </Grid>
     </Grid>
 </Window>

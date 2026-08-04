@@ -21,7 +21,12 @@
                 <ColumnDefinition Width="48" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Grid Width="48" Height="48">
+            <Grid
+                Width="48"
+                Height="48"
+                Background="Transparent"
+                Tapped="Cover_Tapped"
+                ToolTipService.ToolTip="Открыть обложку">
                 <Border
                     Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
                     CornerRadius="4" />

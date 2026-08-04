@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ZvukPlayer.Controls.CoverSheetControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Порт CoverSheetView из yamp-zvuk-com: карточка с большой обложкой и контролами.
+         Тап по карточке закрывает sheet (кнопки поглощают свои клики). -->
+    <Border
+        Width="450"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Padding="24"
+        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="16"
+        Tapped="Root_Tapped">
+        <StackPanel Spacing="16">
+            <!-- Обложка 600x600, radius 8, без тени (как в оригинале) -->
+            <Grid Height="402">
+                <Border
+                    Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                    CornerRadius="8" />
+                <Rectangle RadiusX="8" RadiusY="8">
+                    <Rectangle.Fill>
+                        <ImageBrush ImageSource="{Binding CurrentTrack.CoverUrlLarge}" Stretch="UniformToFill" />
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
+
+            <!-- Название и артисты -->
+            <StackPanel Spacing="4">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                    Text="{Binding CurrentTrack.Title}"
+                    TextTrimming="CharacterEllipsis" />
+                <ItemsControl ItemsSource="{Binding CurrentTrack.Artists}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <HyperlinkButton
+                                Padding="0,0,8,0"
+                                Click="Artist_Click"
+                                Content="{Binding Title}"
+                                Tag="{Binding Id}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Контролы: like, prev, play/pause, next (share/dislike в оригинале есть, у нас фич нет) -->
+            <StackPanel
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="16">
+                <Button
+                    Command="{Binding ToggleLikeCurrentCommand}"
+                    Style="{ThemeResource IconButton}"
+                    ToolTipService.ToolTip="Нравится">
+                    <FontIcon
+                        FontSize="16"
+                        Foreground="{Binding CurrentTrack.IsLiked, Converter={StaticResource BoolBrush}}"
+                        Glyph="{Binding CurrentTrack.IsLiked, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xEB52;|&#xEB51;'}" />
+                </Button>
+                <Button
+                    Command="{Binding PreviousCommand}"
+                    Style="{ThemeResource IconButton}"
+                    ToolTipService.ToolTip="Назад">
+                    <FontIcon FontSize="16" Glyph="&#xE892;" />
+                </Button>
+                <Button
+                    Command="{Binding TogglePlayPauseCommand}"
+                    Style="{ThemeResource IconButton}"
+                    ToolTipService.ToolTip="Пауза / воспроизведение">
+                    <FontIcon FontSize="24" Glyph="{Binding IsPlaying, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xE769;|&#xE768;'}" />
+                </Button>
+                <Button
+                    Command="{Binding NextCommand}"
+                    Style="{ThemeResource IconButton}"
+                    ToolTipService.ToolTip="Вперёд">
+                    <FontIcon FontSize="16" Glyph="&#xE893;" />
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using ZvukPlayer.Services;
@@ -33,9 +34,19 @@ public sealed partial class MainWindow : Window
 
         _navigation.Initialize(ContentFrame);
         PlayerBarControl.DataContext = _player;
+        PlayerBarControl.CoverClicked += (_, _) => ShowCoverSheet();
+        CoverSheet.DataContext = _player;
+        CoverSheet.CloseRequested += (_, _) => HideCoverSheet();
+        CoverSheet.ArtistClicked += (_, id) =>
+        {
+            HideCoverSheet();
+            _navigation.Navigate<ArtistPage>(id);
+        };
 
         Nav.ItemInvoked += OnNavItemInvoked;
         Nav.BackRequested += (_, _) => _navigation.GoBack();
+        // Боковые кнопки мыши (XButton1/2) — назад/вперёд, как MouseNavigationHandler в оригинале.
+        Content.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnMouseNavButtonPressed), true);
         _navigation.Navigated += async (_, _) =>
         {
             Nav.IsBackEnabled = _navigation.CanGoBack;
@@ -65,6 +76,21 @@ public sealed partial class MainWindow : Window
     }
 
     private object LoginNavItem => Nav.FooterMenuItems[1];
+
+    private void OnMouseNavButtonPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var kind = e.GetCurrentPoint(null).Properties.PointerUpdateKind;
+        if (kind == Microsoft.UI.Input.PointerUpdateKind.XButton1Pressed && _navigation.CanGoBack)
+        {
+            _navigation.GoBack();
+            e.Handled = true;
+        }
+        else if (kind == Microsoft.UI.Input.PointerUpdateKind.XButton2Pressed && _navigation.CanGoForward)
+        {
+            _navigation.GoForward();
+            e.Handled = true;
+        }
+    }
 
     private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
@@ -148,5 +174,24 @@ public sealed partial class MainWindow : Window
     {
         ErrorBar.Message = message;
         ErrorBar.IsOpen = true;
+    }
+
+    private void ShowCoverSheet()
+    {
+        CoverOverlay.Visibility = Visibility.Visible;
+        CoverOverlay.Focus(FocusState.Programmatic);
+    }
+
+    private void HideCoverSheet() => CoverOverlay.Visibility = Visibility.Collapsed;
+
+    private void CoverOverlay_Tapped(object sender, TappedRoutedEventArgs e) => HideCoverSheet();
+
+    private void CoverOverlay_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            HideCoverSheet();
+            e.Handled = true;
+        }
     }
 }

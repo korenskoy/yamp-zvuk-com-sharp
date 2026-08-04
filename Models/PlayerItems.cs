@@ -84,6 +84,7 @@ public partial class TrackItem : ObservableObject
     public string DurationString { get; init; } = "";
     public int DurationSeconds { get; init; }
     public string? CoverUrl { get; init; }
+    public string? CoverUrlLarge { get; init; }
     public bool Explicit { get; init; }
     public string? ReleaseId { get; init; }
     public IReadOnlyList<SimpleArtist> Artists { get; init; } = Array.Empty<SimpleArtist>();
@@ -97,6 +98,7 @@ public partial class TrackItem : ObservableObject
         Id = t.Id, Title = t.Title, ArtistsString = t.ArtistsString,
         DurationString = t.DurationString, DurationSeconds = t.Duration,
         CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
+        CoverUrlLarge = t.Release?.Image?.GetUrl(600, 600),
         ReleaseId = t.Release?.Id, Artists = t.Artists, IsLiked = t.IsLiked
     };
 
@@ -105,6 +107,7 @@ public partial class TrackItem : ObservableObject
         Id = t.Id, Title = t.Title, ArtistsString = t.ArtistsString,
         DurationString = t.DurationString, DurationSeconds = t.Duration,
         CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
+        CoverUrlLarge = t.Release?.Image?.GetUrl(600, 600),
         ReleaseId = t.Release?.Id, Artists = t.Artists
     };
 
