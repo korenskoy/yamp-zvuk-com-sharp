@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly PlayerService _player;
     private readonly LogService _log;
     private readonly ZvukService _zvuk;
+    private readonly TrayIcon _trayIcon;
     private readonly List<NavigationViewItem> _playlistItems = new();
     private bool _playlistsDirty = true;
 
@@ -26,6 +27,24 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         Title = "Звук [unofficial]";
         AppWindow.Resize(new SizeInt32(1280, 800));
+
+        // Крестик прячет окно в трей; настоящий выход — через меню иконки в трее.
+        _trayIcon = new TrayIcon("Звук [unofficial]");
+        _trayIcon.ShowRequested += (_, _) =>
+        {
+            AppWindow.Show();
+            Activate();
+        };
+        _trayIcon.ExitRequested += (_, _) =>
+        {
+            _trayIcon.Dispose();
+            Application.Current.Exit();
+        };
+        AppWindow.Closing += (_, args) =>
+        {
+            args.Cancel = true;
+            AppWindow.Hide();
+        };
 
         _navigation = AppServices.Get<NavigationService>();
         _player = AppServices.Get<PlayerService>();
