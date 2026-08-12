@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
-using ZvukPlayer.Models;
 using ZvukPlayer.Services;
 using ZvukPlayer.ViewModels;
 
@@ -15,7 +14,7 @@ public sealed partial class ArtistPage : Page
         InitializeComponent();
         ViewModel = new ArtistViewModel(
             AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(),
-            AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
+            AppServices.Get<PlayerService>(), AppServices.Get<LogService>());
         DataContext = ViewModel;
         PopularTracksList.TrackClicked += async (_, index) => await ViewModel.PlayAt(index);
         PopularTracksList.LikeClicked += async (_, track) => await ViewModel.ToggleTrackLike(track);
@@ -33,10 +32,5 @@ public sealed partial class ArtistPage : Page
                 ErrorBar.IsOpen = true;
             }
         }
-    }
-
-    private void CardList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is CardItem card) ViewModel.OpenCard(card);
     }
 }

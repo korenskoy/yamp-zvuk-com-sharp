@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ZvukApiSharp;
 using ZvukPlayer.Models;
 using ZvukPlayer.Services;
-using ZvukPlayer.Views;
 
 namespace ZvukPlayer.ViewModels;
 
@@ -11,21 +11,21 @@ public partial class ArtistViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
-    private readonly NavigationService _navigation;
     private readonly PlayerService _player;
+    private readonly LogService _log;
     private string _artistId = "";
 
-    public ArtistViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
+    public ArtistViewModel(ZvukService zvuk, CacheService cache, PlayerService player, LogService log)
     {
         _zvuk = zvuk;
         _cache = cache;
-        _navigation = navigation;
         _player = player;
+        _log = log;
     }
 
     public ObservableCollection<TrackItem> PopularTracks { get; } = new();
-    public ObservableCollection<CardItem> Releases { get; } = new();
-    public ObservableCollection<CardItem> RelatedArtists { get; } = new();
+    /// <summary>Секции карточек: «Альбомы», «Синглы», «Похожие артисты» — только непустые.</summary>
+    public ObservableCollection<CardSection> Sections { get; } = new();
 
     [ObservableProperty] public partial bool IsLoading { get; private set; }
     [ObservableProperty] public partial string? Error { get; private set; }
@@ -59,15 +59,18 @@ public partial class ArtistViewModel : ObservableObject
             PopularTracks.Clear();
             foreach (var t in TrackItem.FromSimple(artist.PopularTracks)) PopularTracks.Add(t);
 
-            Releases.Clear();
-            foreach (var c in artist.Releases.Select(CardItem.FromRelease)) Releases.Add(c);
-
-            RelatedArtists.Clear();
-            foreach (var c in artist.RelatedArtists.Select(CardItem.FromArtist)) RelatedArtists.Add(c);
+            // Альбомы и синглы — отдельные секции, как в оригинале (deluxe относим к альбомам)
+            Sections.Clear();
+            var albums = artist.Releases.Where(r => r.Type is ReleaseType.Album or ReleaseType.Ep or ReleaseType.Compilation or ReleaseType.Deluxe).ToArray();
+            var singles = artist.Releases.Where(r => r.Type is ReleaseType.Single).ToArray();
+            if (albums.Length > 0) Sections.Add(new CardSection { Title = "Альбомы", Items = albums.Select(CardItem.FromRelease).ToArray() });
+            if (singles.Length > 0) Sections.Add(new CardSection { Title = "Синглы", Items = singles.Select(CardItem.FromRelease).ToArray() });
+            if (artist.RelatedArtists.Count > 0) Sections.Add(new CardSection { Title = "Похожие артисты", Items = artist.RelatedArtists.Select(CardItem.FromArtist).ToArray() });
         }
         catch (Exception ex)
         {
             Error = ZvukService.FriendlyError(ex);
+            _log.LogLocal("artist", ex.ToString());
         }
         finally
         {
@@ -109,14 +112,5 @@ public partial class ArtistViewModel : ObservableObject
             }
         }
         catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
-    }
-
-    public void OpenCard(CardItem card)
-    {
-        switch (card.Kind)
-        {
-            case CardKind.Release: _navigation.Navigate<ReleasePage>(card.Id); break;
-            case CardKind.Artist: _navigation.Navigate<ArtistPage>(card.Id); break;
-        }
     }
 }

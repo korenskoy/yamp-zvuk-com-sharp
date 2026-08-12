@@ -5,6 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:ZvukPlayer.Controls"
     xmlns:local="using:ZvukPlayer">
+    <Page.Resources>
+        <DataTemplate x:Key="CardSectionTemplate">
+            <controls:CardSectionControl />
+        </DataTemplate>
+    </Page.Resources>
     <Grid>
         <ScrollViewer Padding="24">
             <StackPanel Spacing="16">
@@ -65,59 +70,8 @@
                         ShowLike="True" />
                 </StackPanel>
 
-                <!-- Релизы -->
-                <StackPanel Spacing="8" Visibility="{Binding Releases.Count, Converter={StaticResource BoolVisibility}}">
-                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Релизы" />
-                    <ListView
-                        IsItemClickEnabled="True"
-                        ItemClick="CardList_ItemClick"
-                        ItemContainerStyle="{StaticResource CardRowItem}"
-                        ItemTemplate="{StaticResource CardItemTemplate}"
-                        ItemsSource="{Binding Releases}"
-                        ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                        ScrollViewer.HorizontalScrollMode="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Hidden"
-                        ScrollViewer.VerticalScrollMode="Disabled"
-                        SelectionMode="None">
-                        <ListView.Resources>
-                            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
-                            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
-                            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
-                        </ListView.Resources>
-                        <ListView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListView.ItemsPanel>
-                    </ListView>
-                </StackPanel>
-
-                <!-- Похожие артисты -->
-                <StackPanel Spacing="8" Visibility="{Binding RelatedArtists.Count, Converter={StaticResource BoolVisibility}}">
-                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Похожие артисты" />
-                    <ListView
-                        IsItemClickEnabled="True"
-                        ItemClick="CardList_ItemClick"
-                        ItemContainerStyle="{StaticResource CardRowItem}"
-                        ItemTemplate="{StaticResource CardItemTemplate}"
-                        ItemsSource="{Binding RelatedArtists}"
-                        ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                        ScrollViewer.HorizontalScrollMode="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Hidden"
-                        ScrollViewer.VerticalScrollMode="Disabled"
-                        SelectionMode="None">
-                        <ListView.Resources>
-                            <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
-                            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
-                            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
-                        </ListView.Resources>
-                        <ListView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListView.ItemsPanel>
-                    </ListView>
-                </StackPanel>
+                <!-- Секции карточек: Альбомы, Синглы, Похожие артисты (каждая с «Показать все») -->
+                <ItemsControl ItemTemplate="{StaticResource CardSectionTemplate}" ItemsSource="{Binding Sections}" />
             </StackPanel>
         </ScrollViewer>
 
