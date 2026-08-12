@@ -38,12 +38,37 @@
                 </Rectangle>
             </Grid>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding CurrentTrack.Title}" TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{ThemeResource CaptionTextBlockStyle}"
-                    Text="{Binding CurrentTrack.ArtistsString}"
-                    TextTrimming="CharacterEllipsis" />
+                <!-- Название — ссылка на релиз, артисты — на их страницы (как в оригинале) -->
+                <HyperlinkButton
+                    x:Name="TitleLink"
+                    Padding="0"
+                    MinHeight="0"
+                    HorizontalAlignment="Left"
+                    Click="Title_Click">
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                        Text="{Binding CurrentTrack.Title}"
+                        TextTrimming="CharacterEllipsis" />
+                </HyperlinkButton>
+                <ItemsControl ItemsSource="{Binding CurrentTrack.Artists}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <HyperlinkButton
+                                Padding="0,0,8,0"
+                                MinHeight="0"
+                                Click="Artist_Click"
+                                Content="{Binding Title}"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Tag="{Binding Id}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Grid>
 

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using ZvukApiSharp;
 using ZvukPlayer.Models;
 using ZvukPlayer.Services;
+using ZvukPlayer.Views;
 
 namespace ZvukPlayer.Controls;
 
@@ -31,6 +32,21 @@ public sealed partial class PlayerBar : UserControl
         }
     }
 
+    /// <summary>Клик по названию трека — страница релиза (как в оригинале).</summary>
+    private void Title_Click(object sender, RoutedEventArgs e)
+    {
+        var id = _player?.CurrentTrack?.ReleaseId;
+        if (!string.IsNullOrEmpty(id))
+            AppServices.Get<NavigationService>().Navigate<ReleasePage>(id);
+    }
+
+    /// <summary>Клик по артисту — его страница (как в оригинале).</summary>
+    private void Artist_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrEmpty(id))
+            AppServices.Get<NavigationService>().Navigate<ArtistPage>(id);
+    }
+
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
         if (_player != null) _player.PropertyChanged -= OnPlayerPropertyChanged;
@@ -39,6 +55,7 @@ public sealed partial class PlayerBar : UserControl
         {
             _player.PropertyChanged += OnPlayerPropertyChanged;
             SyncSeekSlider();
+            SyncTitleLink();
         }
     }
 
@@ -46,7 +63,12 @@ public sealed partial class PlayerBar : UserControl
     {
         if (e.PropertyName is nameof(PlayerService.PositionSeconds) or nameof(PlayerService.DurationSeconds))
             SyncSeekSlider();
+        else if (e.PropertyName is nameof(PlayerService.CurrentTrack))
+            SyncTitleLink();
     }
+
+    /// <summary>Название кликабельно только когда у трека есть релиз.</summary>
+    private void SyncTitleLink() => TitleLink.IsEnabled = _player?.CurrentTrack?.ReleaseId != null;
 
     private void SyncSeekSlider()
     {
