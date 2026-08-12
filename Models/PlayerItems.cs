@@ -120,8 +120,9 @@ public partial class TrackItem : ObservableObject
         ReleaseId = t.Release?.Id, Artists = t.Artists
     };
 
-    public static IReadOnlyList<TrackItem> FromTracks(IEnumerable<Track> tracks) => tracks.Select(FromTrack).ToArray();
-    public static IReadOnlyList<TrackItem> FromSimple(IEnumerable<SimpleTrack> tracks) => tracks.Select(FromSimple).ToArray();
+    // Where(t => t is not null): API иногда отдаёт null-элементы в списках (недоступные треки) — STJ кладёт их как есть.
+    public static IReadOnlyList<TrackItem> FromTracks(IEnumerable<Track> tracks) => tracks.Where(t => t is not null).Select(FromTrack).ToArray();
+    public static IReadOnlyList<TrackItem> FromSimple(IEnumerable<SimpleTrack> tracks) => tracks.Where(t => t is not null).Select(FromSimple).ToArray();
 
     /// <summary>Минимальный SimpleTrack для истории прослушиваний и очереди.</summary>
     public SimpleTrack ToSimpleTrack() => new(Id, Title, DurationSeconds, Explicit, Artists,
