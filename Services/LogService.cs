@@ -23,8 +23,20 @@ public sealed class LogService
 
     public void Log(NetworkLogEntry e) => Enqueue(() => LogEntry.FromNetwork(e, Secret));
 
-    /// <summary>Локальная (не сетевая) ошибка сервиса — чтобы не терялась молча.</summary>
-    public void LogLocal(string operation, string error) => Enqueue(() => LogEntry.Local(operation, error));
+    /// <summary>Локальная (не сетевая) ошибка сервиса — чтобы не терялась молча.
+    /// Дублируется в %LOCALAPPDATA%/ZvukPlayer/errors.log (сетевые логи туда не пишем — там тела ответов).</summary>
+    public void LogLocal(string operation, string error)
+    {
+        Enqueue(() => LogEntry.Local(operation, error));
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ZvukPlayer", "errors.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {operation}\n{error}\n\n");
+        }
+        catch { /* лог не должен ронять приложение */ }
+    }
 
     public void Clear() => Entries.Clear();
 
