@@ -25,10 +25,25 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Inflatable.Lastfm" Version="1.2.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.250907003" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ZvukApiSharp\ZvukApiSharp.csproj" />
+  </ItemGroup>
+  <!-- Ключи Last.fm: локальный Secrets.props (в .gitignore) -> AssemblyMetadata -> рантайм.
+       В исходниках секрета нет; шаблон — Secrets.example.props. Без файла всё собирается,
+       просто интеграция с Last.fm выключена. -->
+  <Import Project="Secrets.props" Condition="Exists('Secrets.props')" />
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(LastFmApiKey)' != ''">
+      <_Parameter1>LastFmApiKey</_Parameter1>
+      <_Parameter2>$(LastFmApiKey)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(LastFmApiSecret)' != ''">
+      <_Parameter1>LastFmApiSecret</_Parameter1>
+      <_Parameter2>$(LastFmApiSecret)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

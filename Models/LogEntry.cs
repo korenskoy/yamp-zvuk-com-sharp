@@ -106,6 +106,17 @@ public sealed class LogEntry
         Error = error
     };
 
+    /// <summary>Обращение к Last.fm — отдельный канал журнала, как LogStore.appendLastFM в оригинале.</summary>
+    public static LogEntry LastFm(string method, TimeSpan duration, string? error, string? detail) => new()
+    {
+        Timestamp = DateTimeOffset.Now,
+        Method = "LAST.FM",
+        Url = detail == null ? method : $"{method} — {detail}",
+        StatusCode = error == null ? 200 : null,
+        Duration = duration,
+        Error = error
+    };
+
     private static string? Mask(string? text, string? secret) =>
         text != null && secret is { Length: > 0 } ? text.Replace(secret, "***") : text;
 }

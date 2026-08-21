@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -11,10 +12,13 @@ public sealed partial class SettingsPage : Page
 {
     public SettingsViewModel ViewModel { get; }
 
+    private readonly LastFmService _lastFm;
+
     public SettingsPage()
     {
+        _lastFm = AppServices.Get<LastFmService>();
         ViewModel = new SettingsViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<SettingsService>(), AppServices.Get<LogService>());
+            AppServices.Get<ZvukService>(), AppServices.Get<SettingsService>(), AppServices.Get<LogService>(), _lastFm);
         InitializeComponent();
         DataContext = ViewModel;
     }
@@ -22,11 +26,21 @@ public sealed partial class SettingsPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        // Подписка снимается при уходе: LastFmService — синглтон, иначе он удержит страницу.
+        _lastFm.PropertyChanged += OnLastFmPropertyChanged;
         await ViewModel.LoadAsync();
         if (ViewModel.Error == null) return;
         ErrorBar.Message = ViewModel.Error;
         ErrorBar.IsOpen = true;
     }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        _lastFm.PropertyChanged -= OnLastFmPropertyChanged;
+    }
+
+    private void OnLastFmPropertyChanged(object? sender, PropertyChangedEventArgs e) => ViewModel.RefreshLastFm();
 
     // Выбор качества — тем же способом, что во всплывающих настройках PlayerBar:
     // Tag хранит имя StreamQuality, ComboBox синхронизируется руками.

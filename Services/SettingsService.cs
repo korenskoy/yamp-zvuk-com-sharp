@@ -25,6 +25,10 @@ public partial class SettingsService : ObservableObject
     [ObservableProperty] public partial double Volume { get; set; } = 0.8;
     [ObservableProperty] public partial bool Shuffle { get; set; }
     [ObservableProperty] public partial RepeatMode Repeat { get; set; } = RepeatMode.Off;
+    /// <summary>Отправлять ли прослушивания в Last.fm (сам ключ сессии лежит в PasswordVault).</summary>
+    [ObservableProperty] public partial bool ScrobblingEnabled { get; set; } = true;
+    /// <summary>Имя подключённого аккаунта Last.fm — не секрет, показывается в настройках.</summary>
+    [ObservableProperty] public partial string? LastFmUsername { get; set; }
 
     public SettingsService()
     {
@@ -39,6 +43,8 @@ public partial class SettingsService : ObservableObject
                     Volume = dto.Volume is >= 0 and <= 1 ? dto.Volume : 0.8;
                     Shuffle = dto.Shuffle;
                     Repeat = dto.Repeat;
+                    ScrobblingEnabled = dto.ScrobblingEnabled;
+                    LastFmUsername = dto.LastFmUsername;
                 }
             }
         }
@@ -50,11 +56,12 @@ public partial class SettingsService : ObservableObject
         try
         {
             Directory.CreateDirectory(Dir);
-            var dto = new SettingsDto(Quality, Volume, Shuffle, Repeat);
+            var dto = new SettingsDto(Quality, Volume, Shuffle, Repeat, ScrobblingEnabled, LastFmUsername);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(dto, JsonOptions));
         }
         catch { /* не критично */ }
     }
 
-    private sealed record SettingsDto(StreamQuality Quality, double Volume, bool Shuffle, RepeatMode Repeat);
+    private sealed record SettingsDto(StreamQuality Quality, double Volume, bool Shuffle, RepeatMode Repeat,
+        bool ScrobblingEnabled = true, string? LastFmUsername = null);
 }

@@ -112,6 +112,45 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
 
+                <!--  Last.fm  -->
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Last.fm" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Ключи приложения не заданы: скопируйте Secrets.example.props в Secrets.props и укажите api key и secret."
+                        TextWrapping="Wrap"
+                        Visibility="{Binding IsLastFmConfigured, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                    <StackPanel Spacing="8" Visibility="{Binding IsLastFmConfigured, Converter={StaticResource BoolVisibility}}">
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{Binding LastFmStatus}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button
+                                Command="{Binding ConnectLastFmCommand}"
+                                Content="Подключить"
+                                Visibility="{Binding CanConnectLastFm, Converter={StaticResource BoolVisibility}}" />
+                            <Button
+                                Command="{Binding DisconnectLastFmCommand}"
+                                Content="Отключить"
+                                Visibility="{Binding IsLastFmConnected, Converter={StaticResource BoolVisibility}}" />
+                            <ProgressRing
+                                Width="20"
+                                Height="20"
+                                VerticalAlignment="Center"
+                                IsActive="{Binding IsLastFmConnecting}"
+                                Visibility="{Binding IsLastFmConnecting, Converter={StaticResource BoolVisibility}}" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Header="Отправлять прослушивания"
+                            IsOn="{Binding ScrobblingEnabled, Mode=TwoWay}"
+                            IsEnabled="{Binding IsLastFmConnected}" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="Скробблинг отправляет в Last.fm информацию о прослушанных треках, а лайк в Zvuk добавляет трек в Loved Tracks."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+
                 <!--  Кэш  -->
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Кэш обложек" />

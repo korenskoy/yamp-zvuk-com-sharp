@@ -80,6 +80,7 @@ public partial class PlayerService
         CurrentStation = null;
         OnAir = null;
         _radioPoller.Stop();
+        _lastFm.CancelRadioScrobble();
         SetTrackCommandsEnabled(true);
     }
 
@@ -89,6 +90,7 @@ public partial class PlayerService
         OnAir = nowPlaying;
         CurrentTrack = RadioTrackItem(station, nowPlaying);
         UpdateSmtcForRadio();
+        _lastFm.RadioTrackChanged(nowPlaying, station.Name);
     }
 
     /// <summary>

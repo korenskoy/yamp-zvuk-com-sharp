@@ -108,6 +108,8 @@ public partial class TrackItem : ObservableObject
     public string? CoverUrlLarge { get; init; }
     public bool Explicit { get; init; }
     public string? ReleaseId { get; init; }
+    /// <summary>Название альбома — нужно скробблингу, Last.fm сопоставляет по строкам.</summary>
+    public string? ReleaseTitle { get; init; }
     public IReadOnlyList<SimpleArtist> Artists { get; init; } = Array.Empty<SimpleArtist>();
 
     // Частичное свойство (не поле) — иначе CsWinRT/XamlCompiler падает при x:Bind (MVVMTK0045).
@@ -120,7 +122,7 @@ public partial class TrackItem : ObservableObject
         DurationString = t.DurationString, DurationSeconds = t.Duration,
         CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
         CoverUrlLarge = t.Release?.Image?.GetUrl(600, 600),
-        ReleaseId = t.Release?.Id, Artists = t.Artists, IsLiked = t.IsLiked
+        ReleaseId = t.Release?.Id, ReleaseTitle = t.Release?.Title, Artists = t.Artists, IsLiked = t.IsLiked
     };
 
     public static TrackItem FromSimple(SimpleTrack t) => new()
@@ -129,7 +131,7 @@ public partial class TrackItem : ObservableObject
         DurationString = t.DurationString, DurationSeconds = t.Duration,
         CoverUrl = t.Release?.Image?.GetUrl(96, 96), Explicit = t.Explicit,
         CoverUrlLarge = t.Release?.Image?.GetUrl(600, 600),
-        ReleaseId = t.Release?.Id, Artists = t.Artists
+        ReleaseId = t.Release?.Id, ReleaseTitle = t.Release?.Title, Artists = t.Artists
     };
 
     // Where(t => t is not null): API иногда отдаёт null-элементы в списках (недоступные треки) — STJ кладёт их как есть.

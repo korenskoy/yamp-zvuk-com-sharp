@@ -97,3 +97,5 @@ x86/
 
 # Built Visual Studio Code Extensions
 *.vsix
+# Ключи Last.fm — подставляются на этапе сборки, в репозиторий не коммитятся
+Secrets.props

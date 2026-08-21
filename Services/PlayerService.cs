@@ -24,6 +24,7 @@ public partial class PlayerService : ObservableObject
     private readonly SettingsService _settings;
     private readonly ListeningHistoryStore _history;
     private readonly LogService _log;
+    private readonly LastFmService _lastFm;
     private readonly MediaPlayer _player = new();
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherTimer _positionTimer;
@@ -35,7 +36,7 @@ public partial class PlayerService : ObservableObject
     private WaveParams? _waveParams;
 
     public PlayerService(ZvukService zvuk, CacheService cache, CollectionService collection,
-        SettingsService settings, ListeningHistoryStore history, LogService log)
+        SettingsService settings, ListeningHistoryStore history, LogService log, LastFmService lastFm)
     {
         _zvuk = zvuk;
         _cache = cache;
@@ -43,6 +44,7 @@ public partial class PlayerService : ObservableObject
         _settings = settings;
         _history = history;
         _log = log;
+        _lastFm = lastFm;
         // Лайк мог измениться на любой странице — держим сердечки очереди в актуальном состоянии.
         _collection.Changed += (_, _) => Enqueue(SyncQueueLikes);
         _dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -179,6 +181,7 @@ public partial class PlayerService : ObservableObject
             _positionTimer.Start();
             _player.Play();
             _history.Record(track.ToSimpleTrack());
+            _lastFm.TrackStarted(track);
         }
         catch (Exception ex)
         {
@@ -401,6 +404,7 @@ public partial class PlayerService : ObservableObject
         DurationSeconds = session.NaturalDuration.TotalSeconds;
         PositionText = Format(session.Position);
         DurationText = Format(session.NaturalDuration);
+        if (CurrentTrack is { } track && !IsRadio) _lastFm.UpdateProgress(track, PositionSeconds, DurationSeconds);
     }
 
     private static string Format(TimeSpan t) => t.TotalHours >= 1

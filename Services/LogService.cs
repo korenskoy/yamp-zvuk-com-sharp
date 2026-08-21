@@ -28,6 +28,18 @@ public sealed class LogService
     public void LogLocal(string operation, string error)
     {
         Enqueue(() => LogEntry.Local(operation, error));
+        AppendToErrorFile(operation, error);
+    }
+
+    /// <summary>Запрос к Last.fm. В errors.log уходят только неудачи — успехи живут в окне журнала.</summary>
+    public void LogLastFm(string method, TimeSpan duration, string? error, string? detail = null)
+    {
+        Enqueue(() => LogEntry.LastFm(method, duration, error, detail));
+        if (error != null) AppendToErrorFile($"last.fm/{method}", error);
+    }
+
+    private static void AppendToErrorFile(string operation, string error)
+    {
         try
         {
             File.AppendAllText(

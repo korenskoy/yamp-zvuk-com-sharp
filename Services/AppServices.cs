@@ -16,6 +16,7 @@ public static class AppServices
         services.AddSingleton<ZvukService>();
         services.AddSingleton<CacheService>();
         services.AddSingleton<CollectionService>();
+        services.AddSingleton<LastFmService>();
         services.AddSingleton<ListeningHistoryStore>();
         services.AddSingleton<NavigationService>();
         services.AddSingleton<PlayerService>();

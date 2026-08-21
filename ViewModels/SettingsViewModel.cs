@@ -6,20 +6,22 @@ using ZvukPlayer.Services;
 namespace ZvukPlayer.ViewModels;
 
 /// <summary>
-/// «Настройки»: аккаунт, подписка, качество потока, кэш обложек и версия.
-/// Порт SettingsView из оригинала без разделов, которых в плеере нет (Last.fm, строка меню).
+/// «Настройки»: аккаунт, подписка, Last.fm, качество потока, кэш обложек и версия.
+/// Порт SettingsView из оригинала без разделов, которых в плеере нет (строка меню).
 /// </summary>
 public partial class SettingsViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
     private readonly SettingsService _settings;
     private readonly LogService _log;
+    private readonly LastFmService _lastFm;
 
-    public SettingsViewModel(ZvukService zvuk, SettingsService settings, LogService log)
+    public SettingsViewModel(ZvukService zvuk, SettingsService settings, LogService log, LastFmService lastFm)
     {
         _zvuk = zvuk;
         _settings = settings;
         _log = log;
+        _lastFm = lastFm;
         Version = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "—";
         RefreshCacheSize();
@@ -46,6 +48,56 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] public partial string Version { get; private set; }
 
     public bool IsAuthorized => _zvuk.IsAuthorized;
+
+    // --- Last.fm ---
+
+    /// <summary>Ключи подставлены при сборке. Без Secrets.props раздел показывает подсказку.</summary>
+    public bool IsLastFmConfigured => _lastFm.IsConfigured;
+    public bool IsLastFmConnected => _lastFm.State == LastFmState.Connected;
+    public bool IsLastFmConnecting => _lastFm.State == LastFmState.Connecting;
+    public bool CanConnectLastFm => _lastFm.State == LastFmState.Disconnected;
+
+    public string LastFmStatus => _lastFm.State switch
+    {
+        LastFmState.Connected => _lastFm.Username is { Length: > 0 } name ? $"Подключён как {name}" : "Подключён",
+        LastFmState.Connecting => "Подтвердите доступ в браузере…",
+        _ => "Не подключён"
+    };
+
+    public bool ScrobblingEnabled
+    {
+        get => _settings.ScrobblingEnabled;
+        set
+        {
+            if (_settings.ScrobblingEnabled == value) return;
+            _settings.ScrobblingEnabled = value;
+            _settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Состояние подключения меняется асинхронно — страница зовёт это по событию сервиса.</summary>
+    public void RefreshLastFm()
+    {
+        OnPropertyChanged(nameof(IsLastFmConnected));
+        OnPropertyChanged(nameof(IsLastFmConnecting));
+        OnPropertyChanged(nameof(CanConnectLastFm));
+        OnPropertyChanged(nameof(LastFmStatus));
+    }
+
+    [RelayCommand]
+    private async Task ConnectLastFm()
+    {
+        await _lastFm.ConnectAsync();
+        RefreshLastFm();
+    }
+
+    [RelayCommand]
+    private void DisconnectLastFm()
+    {
+        _lastFm.Disconnect();
+        RefreshLastFm();
+    }
 
     public async Task LoadAsync()
     {
