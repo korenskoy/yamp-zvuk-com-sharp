@@ -40,6 +40,10 @@ public sealed class CacheService
         public const int Streams = 500;
     }
 
+    /// <summary>Размер страницы лайкнутых треков и потолок числа страниц (защита от бесконечного курсора).</summary>
+    private const int LikedTracksPageSize = 100;
+    private const int LikedTracksMaxPages = 50;
+
     private readonly ZvukService _zvuk;
     private readonly object _gate = new();
 
@@ -346,28 +350,55 @@ public sealed class CacheService
         return grid;
     }
 
-    // --- Лайкнутые треки (результат запроса: стабы -> id -> полные треки) ---
+    // --- Лайкнутые треки (результат запроса: страницы полных треков) ---
 
-    public async Task<IReadOnlyList<Track>> GetLikedTracksAsync(OrderBy orderBy = OrderBy.DateAdded,
-        OrderDirection direction = OrderDirection.Desc, CancellationToken ct = default)
+    /// <summary>
+    /// Лайкнутые треки. `getPaginatedCollection` отдаёт сразу полные треки страницами, поэтому здесь
+    /// один запрос на страницу вместо прежней пары «все id разом (userTracks) + getTracks на весь
+    /// список» — при большой коллекции второй запрос уходил с тысячами id в одном теле.
+    /// </summary>
+    public async Task<IReadOnlyList<Track>> GetLikedTracksAsync(CancellationToken ct = default)
     {
         string[]? ids;
         lock (_gate)
         {
             ids = _likedTrackIds is { IsExpired: false } cached ? cached.Value : null;
         }
+        // Треки страниц кладутся в _tracks, так что повторный вызов в пределах TTL запросов не делает.
+        if (ids != null) return await GetTracksAsync(ids, ct).ConfigureAwait(false);
 
-        if (ids == null)
+        var liked = new List<Track>();
+        var seen = new HashSet<string>();
+        string? cursor = null;
+        for (var page = 0; page < LikedTracksMaxPages; page++)
         {
-            var stubs = await Client.GetLikedTracksAsync(orderBy, direction, ct).ConfigureAwait(false);
-            ids = stubs.Select(t => t.Id).ToArray();
-            lock (_gate)
-            {
-                _likedTrackIds = new CacheEntry<string[]> { Value = ids, InsertedAt = DateTime.UtcNow, Ttl = TTL.QueryResult };
-            }
+            ct.ThrowIfCancellationRequested();
+            var result = await Client.GetPaginatedCollectionTracksAsync(LikedTracksPageSize, cursor, ct).ConfigureAwait(false);
+            foreach (var track in result.Items)
+                if (track.Id.Length > 0 && seen.Add(track.Id)) liked.Add(AsLiked(track));
+            cursor = result.Page.EndCursor;
+            // hasNextPage документ не селектит, поэтому идём, пока есть курсор и страница была полной.
+            if (string.IsNullOrEmpty(cursor) || result.Items.Count < LikedTracksPageSize) break;
         }
-        return await GetTracksAsync(ids, ct).ConfigureAwait(false);
+
+        ids = liked.Select(t => t.Id).ToArray();
+        lock (_gate)
+        {
+            foreach (var track in liked)
+                _tracks[track.Id] = new CacheEntry<Track> { Value = track, InsertedAt = DateTime.UtcNow, Ttl = TTL.StableEntity };
+            EvictIfNeeded(_tracks, Limits.Tracks);
+            _likedTrackIds = new CacheEntry<string[]> { Value = ids, InsertedAt = DateTime.UtcNow, Ttl = TTL.QueryResult };
+        }
+        return liked;
     }
+
+    /// <summary>
+    /// Запрос коллекции не селектит collectionItemData, а треки в нём — по определению лайкнутые:
+    /// проставляем статус сами, иначе сердечки в медиатеке всегда пустые.
+    /// </summary>
+    private static Track AsLiked(Track track) => track.IsLiked
+        ? track
+        : track with { CollectionItemData = new CollectionItem(track.Id, ItemStatus: CollectionItemStatus.Liked) };
 
     // --- Плейлисты пользователя (результат запроса) ---
 

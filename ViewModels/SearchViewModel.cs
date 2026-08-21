@@ -41,19 +41,30 @@ public partial class SearchViewModel : ObservableObject
         try
         {
             await Task.Delay(400, cts.Token);
-            var quick = await _zvuk.Client.QuickSearchAsync(query, 5, ct: cts.Token);
+            // searchAutocomplete отдаёт готовые строки-запросы одним полем. Раньше здесь на каждое
+            // нажатие уходил quickSearch — треки, артисты, релизы и плейлисты с обложками, — из
+            // которого брались только заголовки.
+            var hints = await _zvuk.Client.GetSearchAutocompleteAsync(query, 8, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            if (hints.Count == 0) hints = await QuickSearchTitlesAsync(query, cts.Token);
             if (cts.IsCancellationRequested) return;
             Suggestions.Clear();
-            foreach (var s in quick.Tracks.Select(t => t.Title)
-                         .Concat(quick.Artists.Select(a => a.Title))
-                         .Concat(quick.Releases.Select(r => r.Title))
-                         .Concat(quick.Playlists.Select(p => p.Title))
-                         .Distinct()
-                         .Take(8))
-                Suggestions.Add(s);
+            foreach (var s in hints.Take(8)) Suggestions.Add(s);
         }
         catch (OperationCanceledException) { }
         catch { /* подсказки не критичны */ }
+    }
+
+    /// <summary>Запасной вариант, если автодополнение ничего не вернуло: заголовки быстрого поиска.</summary>
+    private async Task<IReadOnlyList<string>> QuickSearchTitlesAsync(string query, CancellationToken ct)
+    {
+        var quick = await _zvuk.Client.QuickSearchAsync(query, 5, ct: ct);
+        return quick.Tracks.Select(t => t.Title)
+            .Concat(quick.Artists.Select(a => a.Title))
+            .Concat(quick.Releases.Select(r => r.Title))
+            .Concat(quick.Playlists.Select(p => p.Title))
+            .Distinct()
+            .ToArray();
     }
 
     public async Task SearchAsync(string query)
