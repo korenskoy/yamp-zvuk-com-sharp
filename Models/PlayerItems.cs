@@ -84,6 +84,18 @@ public sealed class TrackListSection
     public IReadOnlyList<TrackItem> Tracks { get; init; } = Array.Empty<TrackItem>();
 }
 
+/// <summary>Карточка радиостанции в каталоге. У станции нет своей страницы — нажатие включает эфир.</summary>
+public partial class RadioItem : ObservableObject
+{
+    public required RadioStation Station { get; init; }
+    public string Id => Station.Id;
+    public string Name => Station.Name;
+    public string? LogoUrl => Station.LogoColored?.Png ?? Station.LogoWhite?.Png ?? Station.LogoBlack?.Png;
+
+    /// <summary>Эта станция сейчас в эфире — подсвечиваем подпись.</summary>
+    [ObservableProperty] public partial bool IsCurrent { get; set; }
+}
+
 /// <summary>Трек в списках и очереди воспроизведения.</summary>
 public partial class TrackItem : ObservableObject
 {

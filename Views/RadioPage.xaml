@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ZvukPlayer.Views.RadioPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZvukPlayer">
+    <Grid>
+        <ScrollViewer Padding="24">
+            <StackPanel Spacing="16">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Style="{StaticResource TitleLargeTextBlockStyle}"
+                        Text="Радио" />
+                    <TextBox
+                        Grid.Column="1"
+                        Width="240"
+                        VerticalAlignment="Center"
+                        PlaceholderText="Поиск станции"
+                        Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <GridView
+                    IsItemClickEnabled="True"
+                    ItemClick="StationGrid_ItemClick"
+                    ItemContainerStyle="{StaticResource CardGridItem}"
+                    ItemsSource="{Binding Stations}"
+                    SelectionMode="None">
+                    <!--  Ховер/нажатие у карточек отключены: переопределяем кисти фона контейнера локально  -->
+                    <GridView.Resources>
+                        <SolidColorBrush x:Key="GridViewItemBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+                    </GridView.Resources>
+                    <GridView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="140" Spacing="8">
+                                <Border
+                                    Width="140"
+                                    Height="140"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                    CornerRadius="8">
+                                    <!--  ImageBrush центрирует обрезку так же, как scaledToFill в оригинале  -->
+                                    <Rectangle RadiusX="8" RadiusY="8">
+                                        <Rectangle.Fill>
+                                            <ImageBrush local:CachedImage.Source="{Binding LogoUrl}" Stretch="UniformToFill" />
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </Border>
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    Foreground="{Binding IsCurrent, Converter={StaticResource BoolAccentBrush}}"
+                                    MaxLines="2"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{Binding Name}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+
+                <TextBlock
+                    Margin="0,40,0,0"
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Ничего не найдено"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <ProgressRing
+            Width="48"
+            Height="48"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{Binding IsLoading}"
+            Visibility="{Binding IsLoading, Converter={StaticResource BoolVisibility}}" />
+
+        <InfoBar
+            x:Name="ErrorBar"
+            Margin="24"
+            VerticalAlignment="Top"
+            IsOpen="False"
+            Severity="Error" />
+    </Grid>
+</Page>

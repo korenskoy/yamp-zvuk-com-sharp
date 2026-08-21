@@ -133,6 +133,7 @@ public sealed partial class MainWindow : Window
             "search" => typeof(SearchPage),
             "library" => typeof(LibraryPage),
             "history" => typeof(HistoryPage),
+            "radio" => typeof(RadioPage),
             "wave" => typeof(WavePage),
             "login" => typeof(LoginPage),
             "settings" => typeof(SettingsPage),
@@ -152,7 +153,8 @@ public sealed partial class MainWindow : Window
             var t when t == typeof(SearchPage) => Nav.MenuItems[2],
             var t when t == typeof(LibraryPage) => Nav.MenuItems[3],
             var t when t == typeof(HistoryPage) => Nav.MenuItems[4],
-            var t when t == typeof(WavePage) => Nav.MenuItems[5],
+            var t when t == typeof(RadioPage) => Nav.MenuItems[5],
+            var t when t == typeof(WavePage) => Nav.MenuItems[6],
             var t when t == typeof(LoginPage) => LoginNavItem,
             var t when t == typeof(SettingsPage) => SettingsNavItem,
             _ => Nav.SelectedItem

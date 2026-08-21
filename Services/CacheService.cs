@@ -44,6 +44,9 @@ public sealed class CacheService
     private const int LikedTracksPageSize = 100;
     private const int LikedTracksMaxPages = 50;
 
+    /// <summary>Весь каталог радио забирается одним запросом — станций в нём около 160.</summary>
+    private const int RadioCatalogueLimit = 200;
+
     private readonly ZvukService _zvuk;
     private readonly object _gate = new();
 
@@ -60,6 +63,7 @@ public sealed class CacheService
     private CacheEntry<string[]>? _likedTrackIds;
     private CacheEntry<string[]>? _userPlaylistIds;
     private CacheEntry<string[]>? _editorialPlaylistIds;
+    private CacheEntry<IReadOnlyList<RadioStation>>? _radioStations;
     private CacheEntry<DynamicBlock>? _recommendations;
     private Task<DynamicBlock>? _recommendationsInflight;
     private int _recommendationsInflightGeneration;
@@ -350,6 +354,25 @@ public sealed class CacheService
         return grid;
     }
 
+    // --- Радиостанции (результат запроса) ---
+
+    /// <summary>Каталог интернет-радио целиком: он небольшой и меняется редко.</summary>
+    public async Task<IReadOnlyList<RadioStation>> GetRadioStationsAsync(CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            if (_radioStations is { IsExpired: false } cached) return cached.Value;
+        }
+
+        var stations = await Client.GetRadioStationsAsync(RadioCatalogueLimit, 0, ct).ConfigureAwait(false);
+        lock (_gate)
+        {
+            _radioStations = new CacheEntry<IReadOnlyList<RadioStation>>
+            { Value = stations, InsertedAt = DateTime.UtcNow, Ttl = TTL.StableEntity };
+        }
+        return stations;
+    }
+
     // --- Лайкнутые треки (результат запроса: страницы полных треков) ---
 
     /// <summary>
@@ -540,6 +563,7 @@ public sealed class CacheService
             _likedTrackIds = null;
             _userPlaylistIds = null;
             _editorialPlaylistIds = null;
+            _radioStations = null;
             _recommendations = null;
             _recommendationsInflight = null;
             _recommendationsInflightGeneration++;

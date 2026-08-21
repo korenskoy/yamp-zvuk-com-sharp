@@ -23,6 +23,7 @@ public partial class PlayerService : ObservableObject
     private readonly CollectionService _collection;
     private readonly SettingsService _settings;
     private readonly ListeningHistoryStore _history;
+    private readonly LogService _log;
     private readonly MediaPlayer _player = new();
     private readonly DispatcherQueue _dispatcher;
     private readonly DispatcherTimer _positionTimer;
@@ -34,13 +35,14 @@ public partial class PlayerService : ObservableObject
     private WaveParams? _waveParams;
 
     public PlayerService(ZvukService zvuk, CacheService cache, CollectionService collection,
-        SettingsService settings, ListeningHistoryStore history)
+        SettingsService settings, ListeningHistoryStore history, LogService log)
     {
         _zvuk = zvuk;
         _cache = cache;
         _collection = collection;
         _settings = settings;
         _history = history;
+        _log = log;
         // Лайк мог измениться на любой странице — держим сердечки очереди в актуальном состоянии.
         _collection.Changed += (_, _) => Enqueue(SyncQueueLikes);
         _dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -101,6 +103,7 @@ public partial class PlayerService : ObservableObject
     public async Task PlayQueue(IReadOnlyList<TrackItem> tracks, int startIndex)
     {
         if (tracks.Count == 0) return;
+        StopRadio();
         _waveParams = null;
         _tracks = tracks.ToList();
         Queue.Clear();
@@ -115,6 +118,7 @@ public partial class PlayerService : ObservableObject
     public async Task PlayWaveQueue(IReadOnlyList<TrackItem> tracks, WaveParams waveParams)
     {
         if (tracks.Count == 0) return;
+        StopRadio();
         _waveParams = waveParams;
         _tracks = tracks.ToList();
         Queue.Clear();
@@ -215,6 +219,7 @@ public partial class PlayerService : ObservableObject
     [RelayCommand]
     private async Task Next()
     {
+        if (IsRadio) return;
         if (CanMove(1)) { Move(1); await PlayCurrentAsync(); }
         else if (_settings.Repeat == RepeatMode.All && _order.Count > 0) { _orderPos = 0; await PlayCurrentAsync(); }
         else if (_waveParams != null) await LoadMoreWaveAsync();
@@ -259,6 +264,7 @@ public partial class PlayerService : ObservableObject
     [RelayCommand]
     private async Task Previous()
     {
+        if (IsRadio) return;
         if (_player.PlaybackSession.Position > TimeSpan.FromSeconds(3))
         {
             _player.PlaybackSession.Position = TimeSpan.Zero;
@@ -294,7 +300,7 @@ public partial class PlayerService : ObservableObject
     private async Task ToggleLikeCurrent()
     {
         var track = CurrentTrack;
-        if (track == null) return;
+        if (track == null || IsRadio) return;
         await _collection.ToggleTrackLikeAsync(track);
     }
 
@@ -322,6 +328,7 @@ public partial class PlayerService : ObservableObject
 
     public void SeekTo(TimeSpan position)
     {
+        if (IsRadio) return;
         if (_player.PlaybackSession.CanSeek)
             _player.PlaybackSession.Position = position;
         UpdatePosition();
@@ -331,6 +338,8 @@ public partial class PlayerService : ObservableObject
 
     private void OnMediaEnded()
     {
+        // Живой поток «закончиться» не может: значит, эфир оборвался.
+        if (IsRadio) { _log.LogLocal($"radio {CurrentStation?.Id}", "Поток станции прервался"); StopRadio(); return; }
         if (_settings.Repeat == RepeatMode.One)
         {
             _player.PlaybackSession.Position = TimeSpan.Zero;
@@ -343,6 +352,8 @@ public partial class PlayerService : ObservableObject
     private void OnMediaFailed(string? message)
     {
         ErrorOccurred?.Invoke(this, $"Ошибка воспроизведения: {message ?? "неизвестная"}");
+        // В эфире перескакивать некуда — выходим из режима радио, очередь музыки не трогаем.
+        if (IsRadio) { _log.LogLocal($"radio {CurrentStation?.Id}", message ?? "неизвестная ошибка"); StopRadio(); return; }
         _ = TrySkipAfterError();
     }
 

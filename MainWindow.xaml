@@ -54,6 +54,11 @@
                         <FontIcon Glyph="&#xE823;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="Радио" Tag="radio">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE93E;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Волна" Tag="wave">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8D6;" />
