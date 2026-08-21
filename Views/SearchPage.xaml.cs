@@ -13,7 +13,8 @@ public sealed partial class SearchPage : Page
     {
         InitializeComponent();
         ViewModel = new SearchViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
+            AppServices.Get<ZvukService>(), AppServices.Get<NavigationService>(),
+            AppServices.Get<PlayerService>(), AppServices.Get<LogService>());
         DataContext = ViewModel;
     }
 

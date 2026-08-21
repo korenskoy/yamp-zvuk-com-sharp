@@ -8,15 +8,15 @@ namespace ZvukPlayer.ViewModels;
 
 public partial class PlaylistViewModel : ObservableObject
 {
-    private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
+    private readonly CollectionService _collection;
     private readonly PlayerService _player;
     private string _playlistId = "";
 
-    public PlaylistViewModel(ZvukService zvuk, CacheService cache, PlayerService player)
+    public PlaylistViewModel(CacheService cache, CollectionService collection, PlayerService player)
     {
-        _zvuk = zvuk;
         _cache = cache;
+        _collection = collection;
         _player = player;
     }
 
@@ -38,14 +38,10 @@ public partial class PlaylistViewModel : ObservableObject
         Error = null;
         try
         {
-            // У Playlist нет CollectionItemData — лайк определяем по составу коллекции.
-            var playlistTask = _cache.GetPlaylistAsync(playlistId);
-            var likedIdsTask = _zvuk.IsAuthorized
-                ? _cache.GetUserPlaylistIdsAsync()
-                : Task.FromResult((IReadOnlyList<string>)Array.Empty<string>());
-            await Task.WhenAll(playlistTask, likedIdsTask);
-
-            var playlist = playlistTask.Result;
+            // Последовательно, а не Task.WhenAll: оригинал запрещает параллельные запросы к API.
+            // У Playlist нет CollectionItemData — лайк берём из состава коллекции.
+            await _collection.EnsureLoadedAsync();
+            var playlist = await _cache.GetPlaylistAsync(playlistId);
             if (playlist == null)
             {
                 Error = "Плейлист не найден.";
@@ -55,10 +51,11 @@ public partial class PlaylistViewModel : ObservableObject
             Title = playlist.Title;
             Description = playlist.Description ?? "";
             DurationString = FormatDuration(playlist.Duration);
-            IsLiked = likedIdsTask.Result.Contains(playlistId);
+            IsLiked = _collection.IsPlaylistLiked(playlistId);
 
             Tracks.Clear();
             foreach (var t in TrackItem.FromSimple(playlist.Tracks)) Tracks.Add(t);
+            _collection.SyncLikes(Tracks);
         }
         catch (Exception ex)
         {
@@ -76,19 +73,8 @@ public partial class PlaylistViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleLike()
     {
-        try
-        {
-            var ok = IsLiked
-                ? await _zvuk.Client.UnlikePlaylistAsync(_playlistId)
-                : await _zvuk.Client.LikePlaylistAsync(_playlistId);
-            if (ok)
-            {
-                IsLiked = !IsLiked;
-                _cache.InvalidatePlaylist(_playlistId);
-                _cache.InvalidateUserPlaylists();
-            }
-        }
-        catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
+        await _collection.TogglePlaylistLikeAsync(_playlistId);
+        IsLiked = _collection.IsPlaylistLiked(_playlistId);
     }
 
     public Task PlayTrack(TrackItem track) =>

@@ -9,16 +9,16 @@ namespace ZvukPlayer.ViewModels;
 
 public partial class ReleaseViewModel : ObservableObject
 {
-    private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
+    private readonly CollectionService _collection;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
     private string _releaseId = "";
 
-    public ReleaseViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
+    public ReleaseViewModel(CacheService cache, CollectionService collection, NavigationService navigation, PlayerService player)
     {
-        _zvuk = zvuk;
         _cache = cache;
+        _collection = collection;
         _navigation = navigation;
         _player = player;
     }
@@ -42,6 +42,8 @@ public partial class ReleaseViewModel : ObservableObject
         Error = null;
         try
         {
+            // Последовательно, а не Task.WhenAll: оригинал запрещает параллельные запросы к API.
+            await _collection.EnsureLoadedAsync();
             var release = await _cache.GetReleaseAsync(releaseId);
             if (release == null)
             {
@@ -52,10 +54,11 @@ public partial class ReleaseViewModel : ObservableObject
             Title = release.Title;
             ArtistsString = string.Join(", ", release.Artists.Select(a => a.Title));
             YearString = release.Year?.ToString() ?? "";
-            IsLiked = release.IsLiked;
+            IsLiked = _collection.IsReleaseLiked(releaseId);
 
             Tracks.Clear();
             foreach (var t in TrackItem.FromSimple(release.Tracks)) Tracks.Add(t);
+            _collection.SyncLikes(Tracks);
 
             Related.Clear();
             foreach (var c in release.Related.Select(CardItem.FromRelease)) Related.Add(c);
@@ -76,14 +79,8 @@ public partial class ReleaseViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleLike()
     {
-        try
-        {
-            var ok = IsLiked
-                ? await _zvuk.Client.UnlikeReleaseAsync(_releaseId)
-                : await _zvuk.Client.LikeReleaseAsync(_releaseId);
-            if (ok) { IsLiked = !IsLiked; _cache.InvalidateRelease(_releaseId); }
-        }
-        catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
+        await _collection.ToggleReleaseLikeAsync(_releaseId);
+        IsLiked = _collection.IsReleaseLiked(_releaseId);
     }
 
     public Task PlayTrack(TrackItem track) =>

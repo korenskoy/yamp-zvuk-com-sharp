@@ -9,16 +9,16 @@ namespace ZvukPlayer.ViewModels;
 
 public partial class ArtistViewModel : ObservableObject
 {
-    private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
+    private readonly CollectionService _collection;
     private readonly PlayerService _player;
     private readonly LogService _log;
     private string _artistId = "";
 
-    public ArtistViewModel(ZvukService zvuk, CacheService cache, PlayerService player, LogService log)
+    public ArtistViewModel(CacheService cache, CollectionService collection, PlayerService player, LogService log)
     {
-        _zvuk = zvuk;
         _cache = cache;
+        _collection = collection;
         _player = player;
         _log = log;
     }
@@ -43,6 +43,8 @@ public partial class ArtistViewModel : ObservableObject
         Error = null;
         try
         {
+            // Запросы к API идут последовательно — оригинал запрещает их распараллеливать.
+            await _collection.EnsureLoadedAsync();
             var artist = await _cache.GetArtistAsync(artistId,
                 withReleases: true, withPopularTracks: true, withRelatedArtists: true, withDescription: true);
             if (artist == null)
@@ -54,10 +56,11 @@ public partial class ArtistViewModel : ObservableObject
             Title = artist.Title;
             Description = artist.Description;
             HasDescription = !string.IsNullOrWhiteSpace(artist.Description);
-            IsLiked = artist.IsLiked;
+            IsLiked = _collection.IsArtistLiked(artistId);
 
             PopularTracks.Clear();
             foreach (var t in TrackItem.FromSimple(artist.PopularTracks)) PopularTracks.Add(t);
+            _collection.SyncLikes(PopularTracks);
 
             // Альбомы и синглы — отдельные секции, как в оригинале (deluxe относим к альбомам)
             Sections.Clear();
@@ -84,33 +87,12 @@ public partial class ArtistViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleLike()
     {
-        try
-        {
-            var ok = IsLiked
-                ? await _zvuk.Client.UnlikeArtistAsync(_artistId)
-                : await _zvuk.Client.LikeArtistAsync(_artistId);
-            if (ok) { IsLiked = !IsLiked; _cache.InvalidateArtist(_artistId); }
-        }
-        catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
+        await _collection.ToggleArtistLikeAsync(_artistId);
+        IsLiked = _collection.IsArtistLiked(_artistId);
     }
 
     public Task PlayAt(int index) => _player.PlayQueue(PopularTracks.ToArray(), index);
 
-    /// <summary>Лайк трека из списка (та же механика, что в PlayerService.ToggleLikeCurrent).</summary>
-    public async Task ToggleTrackLike(TrackItem track)
-    {
-        try
-        {
-            var ok = track.IsLiked
-                ? await _zvuk.Client.UnlikeTrackAsync(track.Id)
-                : await _zvuk.Client.LikeTrackAsync(track.Id);
-            if (ok)
-            {
-                track.IsLiked = !track.IsLiked;
-                _cache.InvalidateLikedTracks();
-                _cache.InvalidateTrack(track.Id);
-            }
-        }
-        catch (Exception ex) { Error = ZvukService.FriendlyError(ex); }
-    }
+    /// <summary>Лайк трека из списка. Ошибки и откат — внутри CollectionService.</summary>
+    public Task ToggleTrackLike(TrackItem track) => _collection.ToggleTrackLikeAsync(track);
 }

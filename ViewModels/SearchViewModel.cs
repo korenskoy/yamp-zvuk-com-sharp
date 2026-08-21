@@ -11,13 +11,15 @@ public partial class SearchViewModel : ObservableObject
     private readonly ZvukService _zvuk;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
+    private readonly LogService _log;
     private CancellationTokenSource? _suggestCts;
 
-    public SearchViewModel(ZvukService zvuk, NavigationService navigation, PlayerService player)
+    public SearchViewModel(ZvukService zvuk, NavigationService navigation, PlayerService player, LogService log)
     {
         _zvuk = zvuk;
         _navigation = navigation;
         _player = player;
+        _log = log;
     }
 
     public ObservableCollection<string> Suggestions { get; } = new();
@@ -52,7 +54,8 @@ public partial class SearchViewModel : ObservableObject
             foreach (var s in hints.Take(8)) Suggestions.Add(s);
         }
         catch (OperationCanceledException) { }
-        catch { /* подсказки не критичны */ }
+        // Подсказки не критичны для экрана, но молча терять ошибку API нельзя.
+        catch (Exception ex) { _log.LogLocal("searchAutocomplete", ex.ToString()); }
     }
 
     /// <summary>Запасной вариант, если автодополнение ничего не вернуло: заголовки быстрого поиска.</summary>

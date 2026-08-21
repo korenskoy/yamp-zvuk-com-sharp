@@ -14,7 +14,7 @@ public sealed partial class ReleasePage : Page
     {
         InitializeComponent();
         ViewModel = new ReleaseViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(),
+            AppServices.Get<CacheService>(), AppServices.Get<CollectionService>(),
             AppServices.Get<NavigationService>(), AppServices.Get<PlayerService>());
         DataContext = ViewModel;
     }

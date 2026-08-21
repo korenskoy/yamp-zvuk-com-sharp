@@ -62,8 +62,8 @@ public partial class LoginViewModel : ObservableObject
             }
             else
             {
-                Error = "Токен не принят: API вернул анонимную сессию (is_anonymous: true). " +
-                        "Убедитесь, что вы вошли в аккаунт на zvuk.com в том же браузере — на странице токена должно быть is_anonymous: false. Подробности — в журнале запросов.";
+                Error = "Токен не принят: API вернул анонимную сессию. " +
+                        "Убедитесь, что вы вошли в аккаунт на zvuk.com в том же браузере — на странице токена должно быть is_registered: true. Подробности — в журнале запросов.";
             }
         }
         catch (Exception ex)

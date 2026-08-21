@@ -15,6 +15,7 @@ public static class AppServices
         services.AddSingleton<LogService>();
         services.AddSingleton<ZvukService>();
         services.AddSingleton<CacheService>();
+        services.AddSingleton<CollectionService>();
         services.AddSingleton<ListeningHistoryStore>();
         services.AddSingleton<NavigationService>();
         services.AddSingleton<PlayerService>();

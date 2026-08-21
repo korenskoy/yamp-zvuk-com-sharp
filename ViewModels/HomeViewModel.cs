@@ -13,12 +13,14 @@ public partial class HomeViewModel : ObservableObject
 {
     private readonly CacheService _cache;
     private readonly NavigationService _navigation;
+    private readonly LogService _log;
     private CancellationTokenSource? _backgroundCts;
 
-    public HomeViewModel(CacheService cache, NavigationService navigation)
+    public HomeViewModel(CacheService cache, NavigationService navigation, LogService log)
     {
         _cache = cache;
         _navigation = navigation;
+        _log = log;
     }
 
     public ObservableCollection<CardSection> Sections { get; } = new();
@@ -82,7 +84,8 @@ public partial class HomeViewModel : ObservableObject
                 Sections[0] = new CardSection { Title = "Рекомендации", Items = recommendations };
         }
         catch (OperationCanceledException) { }
-        catch { /* фон-загрузка не критична */ }
+        // Фон-загрузка не критична для экрана, но молча терять ошибку API нельзя.
+        catch (Exception ex) { _log.LogLocal("loadAllRecommendations", ex.ToString()); }
         finally
         {
             IsBackgroundLoading = false;

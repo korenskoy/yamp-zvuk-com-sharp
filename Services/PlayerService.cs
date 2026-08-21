@@ -20,6 +20,7 @@ public partial class PlayerService : ObservableObject
 {
     private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
+    private readonly CollectionService _collection;
     private readonly SettingsService _settings;
     private readonly ListeningHistoryStore _history;
     private readonly MediaPlayer _player = new();
@@ -32,12 +33,16 @@ public partial class PlayerService : ObservableObject
     private bool _advancing;
     private WaveParams? _waveParams;
 
-    public PlayerService(ZvukService zvuk, CacheService cache, SettingsService settings, ListeningHistoryStore history)
+    public PlayerService(ZvukService zvuk, CacheService cache, CollectionService collection,
+        SettingsService settings, ListeningHistoryStore history)
     {
         _zvuk = zvuk;
         _cache = cache;
+        _collection = collection;
         _settings = settings;
         _history = history;
+        // Лайк мог измениться на любой странице — держим сердечки очереди в актуальном состоянии.
+        _collection.Changed += (_, _) => Enqueue(SyncQueueLikes);
         _dispatcher = DispatcherQueue.GetForCurrentThread();
 
         Volume = settings.Volume;
@@ -100,6 +105,8 @@ public partial class PlayerService : ObservableObject
         _tracks = tracks.ToList();
         Queue.Clear();
         foreach (var t in _tracks) Queue.Add(t);
+        // Элементы приходят со страниц, где лайк неизвестен, — берём его из коллекции.
+        SyncQueueLikes();
         BuildOrder(startIndex);
         await PlayCurrentAsync();
     }
@@ -112,6 +119,8 @@ public partial class PlayerService : ObservableObject
         _tracks = tracks.ToList();
         Queue.Clear();
         foreach (var t in _tracks) Queue.Add(t);
+        // Элементы приходят со страниц, где лайк неизвестен, — берём его из коллекции.
+        SyncQueueLikes();
         BuildOrder(0);
         await PlayCurrentAsync();
     }
@@ -169,7 +178,7 @@ public partial class PlayerService : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex));
+            if (ZvukService.FriendlyError(ex) is { } message) ErrorOccurred?.Invoke(this, message);
             await TrySkipAfterError();
         }
         finally
@@ -239,7 +248,7 @@ public partial class PlayerService : ObservableObject
         catch (Exception ex)
         {
             IsPlaying = false;
-            ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex));
+            if (ZvukService.FriendlyError(ex) is { } message) ErrorOccurred?.Invoke(this, message);
         }
         finally
         {
@@ -286,19 +295,14 @@ public partial class PlayerService : ObservableObject
     {
         var track = CurrentTrack;
         if (track == null) return;
-        try
-        {
-            var ok = track.IsLiked
-                ? await _zvuk.Client.UnlikeTrackAsync(track.Id)
-                : await _zvuk.Client.LikeTrackAsync(track.Id);
-            if (ok)
-            {
-                track.IsLiked = !track.IsLiked;
-                _cache.InvalidateLikedTracks();
-                _cache.InvalidateTrack(track.Id);
-            }
-        }
-        catch (Exception ex) { ErrorOccurred?.Invoke(this, ZvukService.FriendlyError(ex)); }
+        await _collection.ToggleTrackLikeAsync(track);
+    }
+
+    /// <summary>Перечитать состояние лайков для очереди и текущего трека.</summary>
+    private void SyncQueueLikes()
+    {
+        _collection.SyncLikes(Queue);
+        if (CurrentTrack != null) _collection.SyncLikes(new[] { CurrentTrack });
     }
 
     [RelayCommand]
@@ -312,7 +316,7 @@ public partial class PlayerService : ObservableObject
             var lyrics = await _cache.GetLyricsAsync(track.Id);
             LyricsText = lyrics?.LyricsText is { Length: > 0 } text ? text : "Текст не найден.";
         }
-        catch (Exception ex) { LyricsText = ZvukService.FriendlyError(ex); }
+        catch (Exception ex) { if (ZvukService.FriendlyError(ex) is { } message) LyricsText = message; }
         finally { LyricsLoading = false; }
     }
 

@@ -10,13 +10,16 @@ public partial class LibraryViewModel : ObservableObject
 {
     private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
+    private readonly CollectionService _collection;
     private readonly NavigationService _navigation;
     private readonly PlayerService _player;
 
-    public LibraryViewModel(ZvukService zvuk, CacheService cache, NavigationService navigation, PlayerService player)
+    public LibraryViewModel(ZvukService zvuk, CacheService cache, CollectionService collection,
+        NavigationService navigation, PlayerService player)
     {
         _zvuk = zvuk;
         _cache = cache;
+        _collection = collection;
         _navigation = navigation;
         _player = player;
     }
@@ -36,16 +39,17 @@ public partial class LibraryViewModel : ObservableObject
         Error = null;
         try
         {
-            var likedTask = _cache.GetLikedTracksAsync();
-            var collectionTask = _zvuk.Client.GetPaginatedCollectionAsync(
+            // Запросы идут один за другим: оригинал запрещает распараллеливать обращения к API.
+            await _collection.EnsureLoadedAsync();
+            var liked = await _cache.GetLikedTracksAsync();
+            var collection = await _zvuk.Client.GetPaginatedCollectionAsync(
                 withPlaylists: true, withReleases: true, withArtists: true);
-            await Task.WhenAll(likedTask, collectionTask);
 
             Tracks.Clear();
-            foreach (var t in TrackItem.FromTracks(likedTask.Result)) Tracks.Add(t);
+            foreach (var t in TrackItem.FromTracks(liked)) Tracks.Add(t);
+            _collection.SyncLikes(Tracks);
 
             Sections.Clear();
-            var collection = collectionTask.Result;
             if (collection.Playlists?.Items.Count > 0)
                 Sections.Add(new CardSection { Title = "Плейлисты", Items = collection.Playlists.Items.Select(CardItem.FromCollectionPlaylist).ToArray() });
             if (collection.Releases?.Items.Count > 0)

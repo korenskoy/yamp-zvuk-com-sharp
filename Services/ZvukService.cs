@@ -56,8 +56,11 @@ public sealed class ZvukService
         }
     }
 
-    /// <summary>Понятное сообщение об ошибке API для InfoBar.</summary>
-    public static string FriendlyError(Exception ex) => ex is ZvukException ze ? ze.Kind switch
+    /// <summary>
+    /// Понятное сообщение об ошибке API для InfoBar. null — показывать нечего:
+    /// так выглядит отмена (пользователь ушёл со страницы), её оригинал тоже игнорирует.
+    /// </summary>
+    public static string? FriendlyError(Exception ex) => ex is OperationCanceledException ? null : ex is ZvukException ze ? ze.Kind switch
     {
         ZvukErrorKind.Unauthorized => "Требуется авторизация. Войдите по токену в разделе «Вход».",
         ZvukErrorKind.SubscriptionRequired => "Нужна подписка Zvuk для этого действия.",

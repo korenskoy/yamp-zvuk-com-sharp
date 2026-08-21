@@ -375,7 +375,7 @@ public sealed class CacheService
             ct.ThrowIfCancellationRequested();
             var result = await Client.GetPaginatedCollectionTracksAsync(LikedTracksPageSize, cursor, ct).ConfigureAwait(false);
             foreach (var track in result.Items)
-                if (track.Id.Length > 0 && seen.Add(track.Id)) liked.Add(AsLiked(track));
+                if (track.Id.Length > 0 && seen.Add(track.Id)) liked.Add(track);
             cursor = result.Page.EndCursor;
             // hasNextPage документ не селектит, поэтому идём, пока есть курсор и страница была полной.
             if (string.IsNullOrEmpty(cursor) || result.Items.Count < LikedTracksPageSize) break;
@@ -391,14 +391,6 @@ public sealed class CacheService
         }
         return liked;
     }
-
-    /// <summary>
-    /// Запрос коллекции не селектит collectionItemData, а треки в нём — по определению лайкнутые:
-    /// проставляем статус сами, иначе сердечки в медиатеке всегда пустые.
-    /// </summary>
-    private static Track AsLiked(Track track) => track.IsLiked
-        ? track
-        : track with { CollectionItemData = new CollectionItem(track.Id, ItemStatus: CollectionItemStatus.Liked) };
 
     // --- Плейлисты пользователя (результат запроса) ---
 
