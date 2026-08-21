@@ -95,6 +95,8 @@ public sealed partial class MainWindow : Window
 
     private object LoginNavItem => Nav.FooterMenuItems[1];
 
+    private object SettingsNavItem => Nav.FooterMenuItems[2];
+
     private void OnMouseNavButtonPressed(object sender, PointerRoutedEventArgs e)
     {
         var kind = e.GetCurrentPoint(null).Properties.PointerUpdateKind;
@@ -133,6 +135,7 @@ public sealed partial class MainWindow : Window
             "history" => typeof(HistoryPage),
             "wave" => typeof(WavePage),
             "login" => typeof(LoginPage),
+            "settings" => typeof(SettingsPage),
             _ => null
         };
         if (target != null && ContentFrame.CurrentSourcePageType != target)
@@ -151,6 +154,7 @@ public sealed partial class MainWindow : Window
             var t when t == typeof(HistoryPage) => Nav.MenuItems[4],
             var t when t == typeof(WavePage) => Nav.MenuItems[5],
             var t when t == typeof(LoginPage) => LoginNavItem,
+            var t when t == typeof(SettingsPage) => SettingsNavItem,
             _ => Nav.SelectedItem
         };
     }

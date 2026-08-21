@@ -31,6 +31,34 @@ public sealed class ImageCacheService
         Directory.CreateDirectory(_dir);
     }
 
+    /// <summary>Сколько занимают файлы обложек на диске (для экрана настроек).</summary>
+    public long DiskUsageBytes
+    {
+        get
+        {
+            try { return new DirectoryInfo(_dir).EnumerateFiles().Sum(f => f.Length); }
+            catch { return 0; }
+        }
+    }
+
+    /// <summary>Очистить кэш обложек — и на диске, и в памяти.</summary>
+    public void Clear()
+    {
+        lock (_memory)
+        {
+            _memory.Clear();
+            _lru.Clear();
+        }
+        try
+        {
+            foreach (var file in new DirectoryInfo(_dir).EnumerateFiles())
+            {
+                try { file.Delete(); } catch { /* файл занят — попадёт под вытеснение позже */ }
+            }
+        }
+        catch { /* каталога может не быть — очищать нечего */ }
+    }
+
     /// <summary>Вызывать с UI-потока: BitmapImage привязан к диспетчеру, на котором создан.</summary>
     public Task<BitmapImage?> GetImageAsync(string url)
     {

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ZvukPlayer.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <ScrollViewer Padding="24">
+            <StackPanel MaxWidth="640" HorizontalAlignment="Left" Spacing="20">
+                <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Настройки" />
+
+                <!--  Аккаунт  -->
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Аккаунт" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Войдите по токену в разделе «Вход»"
+                        Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                    <StackPanel Spacing="4" Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Имя" />
+                            <TextBlock Grid.Column="1" Text="{Binding AccountName}" />
+                        </Grid>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Email" />
+                            <TextBlock Grid.Column="1" Text="{Binding AccountEmail}" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+
+                <!--  Подписка  -->
+                <StackPanel Spacing="4" Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}}">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Подписка" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Нет активной подписки"
+                        Visibility="{Binding HasSubscription, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                    <StackPanel Spacing="4" Visibility="{Binding HasSubscription, Converter={StaticResource BoolVisibility}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="План" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{Binding PlanName}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Статус" />
+                            <TextBlock Grid.Column="1" Text="{Binding PlanStatus}" />
+                        </Grid>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Цена" />
+                            <TextBlock Grid.Column="1" Text="{Binding PlanPrice}" />
+                        </Grid>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Действует до" />
+                            <TextBlock Grid.Column="1" Text="{Binding PlanExpires}" />
+                        </Grid>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Платформа" />
+                            <TextBlock Grid.Column="1" Text="{Binding PlanPlatform}" />
+                        </Grid>
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Пробный период"
+                            Visibility="{Binding IsTrial, Converter={StaticResource BoolVisibility}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!--  Качество  -->
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Качество потока" />
+                    <ComboBox
+                        x:Name="QualityBox"
+                        MinWidth="220"
+                        Loaded="QualityBox_Loaded"
+                        SelectionChanged="QualityBox_SelectionChanged">
+                        <ComboBoxItem Content="128 kbps (MP3)" Tag="Mid" />
+                        <ComboBoxItem Content="320 kbps (MP3)" Tag="High" />
+                        <ComboBoxItem Content="FLAC" Tag="Flac" />
+                    </ComboBox>
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Высокое качество и FLAC требуют платную подписку Zvuk."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!--  Кэш  -->
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Кэш обложек" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock VerticalAlignment="Center" Text="{Binding CacheSize}" />
+                        <Button Command="{Binding ClearImageCacheCommand}" Content="Очистить" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!--  О программе  -->
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="О программе" />
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{Binding Version}" />
+                    <HyperlinkButton Content="Zvuk.com" NavigateUri="https://zvuk.com" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ProgressRing
+            Width="48"
+            Height="48"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{Binding IsLoading}"
+            Visibility="{Binding IsLoading, Converter={StaticResource BoolVisibility}}" />
+
+        <InfoBar
+            x:Name="ErrorBar"
+            Margin="24"
+            VerticalAlignment="Top"
+            IsOpen="False"
+            Severity="Error" />
+    </Grid>
+</Page>
