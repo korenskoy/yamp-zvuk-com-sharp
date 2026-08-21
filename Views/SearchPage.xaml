@@ -5,7 +5,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:ZvukPlayer.Controls">
     <Grid>
-        <ScrollViewer Padding="24">
+        <ScrollViewer
+            x:Name="PageScroller"
+            Padding="24"
+            ViewChanged="PageScroller_ViewChanged">
             <StackPanel Spacing="12">
                 <TextBlock Style="{StaticResource TitleLargeTextBlockStyle}" Text="Поиск" />
                 <AutoSuggestBox
@@ -18,24 +21,39 @@
                     SuggestionChosen="SearchBox_SuggestionChosen"
                     TextChanged="SearchBox_TextChanged" />
 
+                <SelectorBar
+                    x:Name="Tabs"
+                    HorizontalAlignment="Left"
+                    SelectionChanged="Tabs_SelectionChanged"
+                    Visibility="{Binding HasSearched, Converter={StaticResource BoolVisibility}}">
+                    <SelectorBarItem
+                        IsSelected="True"
+                        Tag="Top"
+                        Text="Топ" />
+                    <SelectorBarItem Tag="Artists" Text="Артисты" />
+                    <SelectorBarItem Tag="Tracks" Text="Треки" />
+                    <SelectorBarItem Tag="Releases" Text="Альбомы" />
+                    <SelectorBarItem Tag="Playlists" Text="Плейлисты" />
+                </SelectorBar>
+
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="Начните вводить запрос"
-                    Visibility="{Binding HasResults, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                    Visibility="{Binding HasSearched, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
 
-                <StackPanel Visibility="{Binding HasResults, Converter={StaticResource BoolVisibility}}">
+                <!--  Топ: треки плюс ряды карточек, как на других экранах  -->
+                <StackPanel Visibility="{Binding ShowTop, Converter={StaticResource BoolVisibility}}">
                     <TextBlock
                         Style="{StaticResource SubtitleTextBlockStyle}"
                         Text="Треки"
-                        Visibility="{Binding Tracks.Count, Converter={StaticResource BoolVisibility}}" />
+                        Visibility="{Binding TopTracks.Count, Converter={StaticResource BoolVisibility}}" />
                     <ListView
                         IsItemClickEnabled="True"
-                        ItemClick="TrackList_ItemClick"
+                        ItemClick="TopTrackList_ItemClick"
                         ItemTemplate="{StaticResource TrackItemTemplate}"
-                        ItemsSource="{Binding Tracks}"
+                        ItemsSource="{Binding TopTracks}"
                         SelectionMode="None" />
-
-                    <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl ItemsSource="{Binding TopSections}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <controls:CardSectionControl />
@@ -43,6 +61,39 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <!--  Вкладка «Треки»  -->
+                <ListView
+                    IsItemClickEnabled="True"
+                    ItemClick="TrackList_ItemClick"
+                    ItemTemplate="{StaticResource TrackItemTemplate}"
+                    ItemsSource="{Binding Tracks}"
+                    SelectionMode="None"
+                    Visibility="{Binding ShowTracks, Converter={StaticResource BoolVisibility}}" />
+
+                <!--  Вкладки «Артисты», «Альбомы», «Плейлисты»  -->
+                <GridView
+                    IsItemClickEnabled="True"
+                    ItemClick="CardGrid_ItemClick"
+                    ItemContainerStyle="{StaticResource CardGridItem}"
+                    ItemTemplate="{StaticResource CardItemTemplate}"
+                    ItemsSource="{Binding Cards}"
+                    SelectionMode="None"
+                    Visibility="{Binding ShowCards, Converter={StaticResource BoolVisibility}}">
+                    <!--  Ховер/нажатие у карточек отключены: переопределяем кисти фона контейнера локально  -->
+                    <GridView.Resources>
+                        <SolidColorBrush x:Key="GridViewItemBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+                    </GridView.Resources>
+                </GridView>
+
+                <ProgressRing
+                    Width="24"
+                    Height="24"
+                    HorizontalAlignment="Center"
+                    IsActive="{Binding IsLoadingMore}"
+                    Visibility="{Binding IsLoadingMore, Converter={StaticResource BoolVisibility}}" />
             </StackPanel>
         </ScrollViewer>
 
