@@ -35,6 +35,19 @@ public partial class ArtistViewModel : ObservableObject
     [ObservableProperty] public partial string Title { get; private set; } = "";
     [ObservableProperty] public partial string? Description { get; private set; }
     [ObservableProperty] public partial bool HasDescription { get; private set; }
+
+    /// <summary>Описание развёрнуто. В оригинале свёрнутое занимает три строки, и по нажатию раскрывается.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DescriptionLines))]
+    [NotifyPropertyChangedFor(nameof(ExpandDescriptionText))]
+    public partial bool IsDescriptionExpanded { get; private set; }
+
+    /// <summary>MaxLines для описания: 0 в WinUI означает «без ограничения».</summary>
+    public int DescriptionLines => IsDescriptionExpanded ? 0 : CollapsedDescriptionLines;
+
+    public string ExpandDescriptionText => IsDescriptionExpanded ? "Свернуть" : "Ещё";
+
+    private const int CollapsedDescriptionLines = 3;
     [ObservableProperty] public partial bool IsLiked { get; private set; }
     /// <summary>Артист в чёрном списке — «Не нравится» на его странице.</summary>
     [ObservableProperty] public partial bool IsDisliked { get; private set; }
@@ -64,6 +77,7 @@ public partial class ArtistViewModel : ObservableObject
             Title = artist.Title;
             Description = artist.Description;
             HasDescription = !string.IsNullOrWhiteSpace(artist.Description);
+            IsDescriptionExpanded = false;
             IsLiked = _collection.IsArtistLiked(artistId);
             IsDisliked = await _cache.IsArtistHiddenAsync(artistId);
 
@@ -89,6 +103,9 @@ public partial class ArtistViewModel : ObservableObject
             IsLoading = false;
         }
     }
+
+    [RelayCommand]
+    private void ToggleDescription() => IsDescriptionExpanded = !IsDescriptionExpanded;
 
     [RelayCommand]
     private Task PlayAll() => _player.PlayQueue(PopularTracks.ToArray(), 0);

@@ -42,12 +42,25 @@
                             Style="{StaticResource TitleTextBlockStyle}"
                             Text="{Binding Title}"
                             TextWrapping="Wrap" />
+                        <!--  Описание: три строки, дальше многоточие. Нажатие по тексту разворачивает
+                              и сворачивает его, как в оригинале; ссылка рядом — явная подсказка,
+                              что там есть продолжение (в оригинале на это намекает градиент).  -->
                         <TextBlock
-                            MaxLines="3"
+                            x:Name="DescriptionText"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            IsTextTrimmedChanged="DescriptionText_IsTextTrimmedChanged"
+                            MaxLines="{Binding DescriptionLines}"
+                            Tapped="DescriptionText_Tapped"
                             Text="{Binding Description}"
+                            TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap"
                             Visibility="{Binding HasDescription, Converter={StaticResource BoolVisibility}}" />
+                        <HyperlinkButton
+                            x:Name="ExpandDescription"
+                            Padding="0"
+                            Command="{Binding ToggleDescriptionCommand}"
+                            Content="{Binding ExpandDescriptionText}"
+                            Visibility="Collapsed" />
                         <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Spacing="8">
                             <Button Command="{Binding PlayAllCommand}" Style="{ThemeResource AccentButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">

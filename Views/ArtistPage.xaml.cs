@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
@@ -28,6 +29,7 @@ public sealed partial class ArtistPage : Page
         if (e.Parameter is string id)
         {
             await ViewModel.LoadAsync(id);
+            UpdateExpandLink();
             if (ViewModel.Error != null)
             {
                 ErrorBar.Message = ViewModel.Error;
@@ -38,4 +40,25 @@ public sealed partial class ArtistPage : Page
 
     private async void Cover_Tapped(object sender, TappedRoutedEventArgs e) =>
         await CoverPreview.ShowAsync(XamlRoot, ViewModel.CoverUrl, ViewModel.Title);
+
+    /// <summary>
+    /// Ссылку «Ещё» показываем, только когда описание действительно не поместилось —
+    /// об этом сообщает сам TextBlock через IsTextTrimmed. В развёрнутом виде обрезки уже нет,
+    /// но ссылка нужна, чтобы было чем свернуть обратно.
+    /// </summary>
+    private void UpdateExpandLink() =>
+        ExpandDescription.Visibility = ViewModel.HasDescription
+            && (DescriptionText.IsTextTrimmed || ViewModel.IsDescriptionExpanded)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    private void DescriptionText_IsTextTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args) =>
+        UpdateExpandLink();
+
+    /// <summary>Нажатие по самому тексту тоже разворачивает и сворачивает — так это работает в оригинале.</summary>
+    private void DescriptionText_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        ViewModel.ToggleDescriptionCommand.Execute(null);
+        UpdateExpandLink();
+    }
 }
