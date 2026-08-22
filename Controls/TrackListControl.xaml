@@ -64,10 +64,12 @@
                             Text="{Binding Track.Title}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
+                            MaxLines="1"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
                             Text="{Binding Track.ArtistsString}"
-                            TextTrimming="CharacterEllipsis" />
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap" />
                     </StackPanel>
                     <Button
                         Grid.Column="3"

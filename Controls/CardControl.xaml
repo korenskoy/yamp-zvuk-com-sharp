@@ -10,7 +10,11 @@
     <!-- Карточка релиза, артиста или плейлиста. Порт ReleaseThumbnailView и соседей:
          при наведении обложка затемняется и появляется кнопка воспроизведения.
          Артисту кнопка не полагается — в оригинале тоже. -->
-    <StackPanel Width="152" Spacing="6">
+    <!--  Выравнивание по верху: у карточек с разной длиной подписи обложки должны стоять в одну линию  -->
+    <StackPanel
+        Width="152"
+        VerticalAlignment="Top"
+        Spacing="6">
         <Grid Width="152" Height="152">
             <Rectangle
                 Fill="{Binding Id, Converter={StaticResource SeedBrush}}"
@@ -46,17 +50,22 @@
         </Grid>
         <TextBlock
             HorizontalAlignment="Center"
-            MaxLines="2"
+            MaxLines="{Binding TitleLines}"
             Style="{StaticResource CaptionTextBlockStyle}"
             Text="{Binding Title}"
             TextAlignment="Center"
+            TextTrimming="CharacterEllipsis"
             TextWrapping="Wrap" />
+        <!--  MaxLines + NoWrap: CaptionTextBlockStyle наследует TextWrapping="Wrap" от BaseTextBlockStyle,
+              и без явного ограничения список из тридцати артистов растягивал карточку на пол-экрана  -->
         <TextBlock
             HorizontalAlignment="Center"
+            MaxLines="1"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             Style="{StaticResource CaptionTextBlockStyle}"
             Text="{Binding Subtitle}"
             TextAlignment="Center"
-            TextTrimming="CharacterEllipsis" />
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="NoWrap" />
     </StackPanel>
 </UserControl>

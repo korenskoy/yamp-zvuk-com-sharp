@@ -93,6 +93,14 @@ public sealed partial class PlayerBar : UserControl
             await player.PlayFromQueue(player.Queue[index]);
     }
 
+    /// <summary>Текст песни грузится при открытии всплывающего окна: до этого он не нужен,
+    /// а держать его для каждого трека заранее — лишний запрос на каждую смену трека.</summary>
+    private async void Lyrics_Opening(object? sender, object e)
+    {
+        if (_player == null) return;
+        await _player.LoadLyricsCommand.ExecuteAsync(null);
+    }
+
     /// <summary>Клик по индикатору открывает профиль Last.fm — как в оригинале.</summary>
     private void LastFm_Click(object sender, RoutedEventArgs e)
     {

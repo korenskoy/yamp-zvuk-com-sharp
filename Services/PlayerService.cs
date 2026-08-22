@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -472,17 +473,41 @@ public partial class PlayerService : ObservableObject
     [RelayCommand]
     private async Task LoadLyrics()
     {
+        if (LyricsLoading) return;
         var track = CurrentTrack;
-        if (track == null || LyricsLoading) return;
+        if (track == null)
+        {
+            LyricsText = "Ничего не играет.";
+            return;
+        }
+        if (LyricsText != null) return;
         LyricsLoading = true;
         try
         {
             var lyrics = await _cache.GetLyricsAsync(track.Id);
-            LyricsText = lyrics?.LyricsText is { Length: > 0 } text ? text : "Текст не найден.";
+            LyricsText = lyrics?.LyricsText is { Length: > 0 } text
+                ? PlainLyrics(text, lyrics.IsSynced)
+                : "Текст не найден.";
         }
         catch (Exception ex) { if (ZvukService.FriendlyError(ex) is { } message) LyricsText = message; }
         finally { LyricsLoading = false; }
     }
+
+    /// <summary>
+    /// Zvuk отдаёт синхронизированный текст в формате LRC — «[00:18.72] строка». Показывать
+    /// метки времени незачем, поэтому срезаем их (порт parseLRC, но без караоке-подсветки:
+    /// оригинал ведёт по строкам текущее место, у нас текст статичный).
+    /// </summary>
+    private static string PlainLyrics(string text, bool synced)
+    {
+        var lines = text.ReplaceLineEndings("\n").Split('\n')
+            .Select(line => synced ? LrcTimestamp().Replace(line, "").Trim() : line.Trim())
+            .Where(line => line.Length > 0);
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    [GeneratedRegex(@"^\s*(?:\[\d{2}:\d{2}(?:[.:]\d{2,3})?\]\s*)+")]
+    private static partial Regex LrcTimestamp();
 
     public void SeekTo(TimeSpan position)
     {

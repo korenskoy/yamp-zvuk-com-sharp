@@ -16,6 +16,10 @@ public sealed class CardItem
     /// <summary>Радиус скругления обложки: артисты — круг, остальные — 8.</summary>
     public double CoverRadius => Kind == CardKind.Artist ? 76 : 8;
 
+    /// <summary>Имени артиста в оригинале отведены две строки (ArtistThumbnailView),
+    /// названию релиза и плейлиста — одна (ReleaseThumbnailView).</summary>
+    public int TitleLines => Kind == CardKind.Artist ? 2 : 1;
+
     public static CardItem FromRelease(SimpleRelease r) => new()
     {
         Id = r.Id, Kind = CardKind.Release, Title = r.Title,
