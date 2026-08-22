@@ -13,6 +13,19 @@ public sealed class LogService
 {
     private const int MaxEntries = 500;
 
+    /// <summary>Порог ротации errors.log; предыдущий файл сохраняется целиком, так что на диске
+    /// в худшем случае лежит вдвое больше.</summary>
+    private const long MaxFileBytes = 2 * 1024 * 1024;
+
+    private static readonly string ErrorFileDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZvukPlayer");
+    private static readonly string ErrorFilePath = Path.Combine(ErrorFileDirectory, "errors.log");
+    private static readonly string PreviousErrorFilePath = Path.Combine(ErrorFileDirectory, "errors.1.log");
+
+    // Ошибки прилетают с любого потока (таймеры радио, фоновые задачи ViewModel'ей),
+    // а ротация переименовывает файл — без блокировки соседний поток пишет в никуда.
+    private static readonly Lock FileLock = new();
+
     // Создаётся на UI-потоке (через DI при первом запросе ZvukService в App.OnLaunched).
     private readonly DispatcherQueue? _uiQueue = DispatcherQueue.GetForCurrentThread();
 
@@ -42,12 +55,25 @@ public sealed class LogService
     {
         try
         {
-            File.AppendAllText(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ZvukPlayer", "errors.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {operation}\n{error}\n\n");
+            var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {operation}\n{error}\n\n";
+            lock (FileLock)
+            {
+                Directory.CreateDirectory(ErrorFileDirectory);
+                Rotate();
+                File.AppendAllText(ErrorFilePath, line);
+            }
         }
         catch { /* лог не должен ронять приложение */ }
+    }
+
+    /// <summary>Держим два файла: свежий errors.log и предыдущий errors.1.log. Прошлый
+    /// errors.1.log при этом теряется — двух поколений хватает, чтобы разобрать падение,
+    /// а расти без предела журнал не должен.</summary>
+    private static void Rotate()
+    {
+        var current = new FileInfo(ErrorFilePath);
+        if (!current.Exists || current.Length < MaxFileBytes) return;
+        File.Move(ErrorFilePath, PreviousErrorFilePath, overwrite: true);
     }
 
     public void Clear() => Entries.Clear();
