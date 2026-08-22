@@ -27,7 +27,12 @@ public sealed class LogEntry
     public string? ResponseBody { get; init; }
 
     public bool IsError => Error != null || StatusCode >= 400;
-    public bool HasDetails => RequestBody != null || ResponseBody != null;
+    /// <summary>Есть что показать в панели деталей. У локальных ошибок и Last.fm тел нет,
+    /// но есть текст ошибки со стек-трейсом — раньше по таким записям не открывалось ничего.</summary>
+    public bool HasDetails => RequestBody != null || ResponseBody != null || Error != null;
+
+    /// <summary>Вкладки «Ответ»/«Запрос» нужны, только когда тела действительно есть.</summary>
+    public bool HasBodies => RequestBody != null || ResponseBody != null;
 
     public string FormattedTime => Timestamp.ToString("HH:mm:ss.fff");
 
@@ -78,8 +83,11 @@ public sealed class LogEntry
     {
         get
         {
-            if (string.IsNullOrEmpty(ResponseBody)) return null;
-            var clean = ResponseBody.Replace('\n', ' ').Replace('\r', ' ').Trim();
+            // Для локальной ошибки в строке списка показываем её первую строку — иначе
+            // у записи не видно ничего, кроме имени операции.
+            var source = string.IsNullOrEmpty(ResponseBody) ? Error : ResponseBody;
+            if (string.IsNullOrEmpty(source)) return null;
+            var clean = source.Replace('\n', ' ').Replace('\r', ' ').Trim();
             return clean.Length > 128 ? clean[..128] + "…" : clean;
         }
     }

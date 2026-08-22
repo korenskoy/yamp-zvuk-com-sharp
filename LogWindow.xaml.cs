@@ -77,9 +77,11 @@ public sealed partial class LogWindow : Window
             return;
         }
         DetailPane.DataContext = _selected;
+        // У локальной ошибки тел нет — вкладки прячем и показываем сам текст ошибки.
+        DetailTabs.Visibility = _selected.HasBodies ? Visibility.Visible : Visibility.Collapsed;
         TabRequest.Visibility = _selected.RequestBody != null ? Visibility.Visible : Visibility.Collapsed;
         TabResponse.IsChecked = _selected.ResponseBody != null;
-        TabRequest.IsChecked = _selected.ResponseBody == null;
+        TabRequest.IsChecked = _selected.ResponseBody == null && _selected.RequestBody != null;
         DetailPane.Visibility = Visibility.Visible;
         UpdateDetailText();
     }
@@ -89,6 +91,11 @@ public sealed partial class LogWindow : Window
     private void UpdateDetailText()
     {
         if (_selected == null) return;
+        if (!_selected.HasBodies)
+        {
+            DetailText.Text = _selected.Error ?? "";
+            return;
+        }
         var raw = TabRequest.IsChecked == true ? _selected.RequestBody : _selected.ResponseBody;
         DetailText.Text = PrettyJson(raw);
     }
