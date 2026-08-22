@@ -63,9 +63,9 @@ public sealed partial class LastFmService : ObservableObject
         _settings = settings;
         _vault = vault;
         _collection = collection;
-        // Тот же HttpClient отдаётся пакету: не-JSON ответы попадут в журнал с кодом и типом,
-        // иначе от пакета придёт только «'<' is an invalid start of a value».
-        _http = new HttpClient(new LastFmLoggingHandler(log, new HttpClientHandler()));
+        // Тот же HttpClient отдаётся пакету: обработчик переводит не-JSON отказы Last.fm
+        // в читаемое исключение, иначе от пакета приходит «'<' is an invalid start of a value».
+        _http = new HttpClient(new LastFmErrorHandler(new HttpClientHandler()));
         // Лайк трека в Zvuk переносится в Loved Tracks — как CollectionService в оригинале.
         _collection.TrackLoveChanged += (_, e) => _ = SetLovedAsync(e.Track, e.IsLoved);
         _apiKey = Metadata("LastFmApiKey");

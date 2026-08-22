@@ -48,7 +48,7 @@ public sealed class LogService
     public void LogLastFm(string method, TimeSpan duration, string? error, string? detail = null)
     {
         Enqueue(() => LogEntry.LastFm(method, duration, error, detail));
-        if (error != null) AppendToErrorFile($"last.fm/{method}", error);
+        if (error != null) AppendToErrorFile($"last.fm/{method}", detail == null ? error : $"{error}\n{detail}");
     }
 
     private static void AppendToErrorFile(string operation, string error)
