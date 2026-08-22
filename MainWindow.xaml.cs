@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Windows.Graphics;
 using ZvukPlayer.Services;
 using ZvukPlayer.Views;
 
@@ -15,6 +14,8 @@ public sealed partial class MainWindow : Window
     private readonly LogService _log;
     private readonly ZvukService _zvuk;
     private readonly NewsService _news;
+    private readonly SettingsService _settings;
+    private readonly DispatcherTimer _placementTimer;
     private readonly TrayIcon _trayIcon;
     private readonly List<NavigationViewItem> _playlistItems = new();
     private bool _playlistsDirty = true;
@@ -27,7 +28,26 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         SetTitleBar(AppTitleBar);
         Title = "Звук [unofficial]";
-        AppWindow.Resize(new SizeInt32(1280, 800));
+
+        // Окно возвращается туда же, где его оставили. Геометрию пишем не на каждое событие,
+        // а через паузу после последнего: иначе одно перетаскивание — это сотни записей на диск.
+        _settings = AppServices.Get<SettingsService>();
+        WindowPlacement.Restore(AppWindow, _settings);
+        _placementTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _placementTimer.Tick += (_, _) =>
+        {
+            _placementTimer.Stop();
+            WindowPlacement.Capture(AppWindow, _settings);
+        };
+        AppWindow.Changed += (_, args) =>
+        {
+            if (!args.DidPositionChange && !args.DidSizeChange) return;
+            _placementTimer.Stop();
+            _placementTimer.Start();
+        };
+        // Восстановленную геометрию сразу пишем обратно: если окно пришлось подвинуть
+        // (монитор отключили), исправленное положение переживёт и аварийное завершение.
+        WindowPlacement.Capture(AppWindow, _settings);
 
         // Крестик прячет окно в трей; настоящий выход — через меню иконки в трее.
         _trayIcon = new TrayIcon("Звук [unofficial]");
@@ -38,12 +58,14 @@ public sealed partial class MainWindow : Window
         };
         _trayIcon.ExitRequested += (_, _) =>
         {
+            SavePlacementNow();
             _trayIcon.Dispose();
             Application.Current.Exit();
         };
         AppWindow.Closing += (_, args) =>
         {
             args.Cancel = true;
+            SavePlacementNow();
             AppWindow.Hide();
         };
 
@@ -98,6 +120,13 @@ public sealed partial class MainWindow : Window
         {
             _navigation.Navigate<LoginPage>();
         }
+    }
+
+    /// <summary>Записать геометрию сразу — когда ждать таймер уже некогда (уход в трей и выход).</summary>
+    private void SavePlacementNow()
+    {
+        _placementTimer.Stop();
+        WindowPlacement.Capture(AppWindow, _settings);
     }
 
     private object NewsNavItem => Nav.FooterMenuItems[0];

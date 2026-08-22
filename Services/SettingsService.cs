@@ -30,6 +30,10 @@ public partial class SettingsService : ObservableObject
     /// <summary>Имя подключённого аккаунта Last.fm — не секрет, показывается в настройках.</summary>
     [ObservableProperty] public partial string? LastFmUsername { get; set; }
 
+    /// <summary>Геометрия окна с прошлого запуска. Обычное свойство, а не ObservableProperty:
+    /// в интерфейс оно не привязано, его читает и пишет только WindowPlacement.</summary>
+    public WindowPlacementInfo? Window { get; set; }
+
     public SettingsService()
     {
         try
@@ -45,6 +49,7 @@ public partial class SettingsService : ObservableObject
                     Repeat = dto.Repeat;
                     ScrobblingEnabled = dto.ScrobblingEnabled;
                     LastFmUsername = dto.LastFmUsername;
+                    Window = dto.Window;
                 }
             }
         }
@@ -56,12 +61,12 @@ public partial class SettingsService : ObservableObject
         try
         {
             Directory.CreateDirectory(Dir);
-            var dto = new SettingsDto(Quality, Volume, Shuffle, Repeat, ScrobblingEnabled, LastFmUsername);
+            var dto = new SettingsDto(Quality, Volume, Shuffle, Repeat, ScrobblingEnabled, LastFmUsername, Window);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(dto, JsonOptions));
         }
         catch { /* не критично */ }
     }
 
     private sealed record SettingsDto(StreamQuality Quality, double Volume, bool Shuffle, RepeatMode Repeat,
-        bool ScrobblingEnabled = true, string? LastFmUsername = null);
+        bool ScrobblingEnabled = true, string? LastFmUsername = null, WindowPlacementInfo? Window = null);
 }
