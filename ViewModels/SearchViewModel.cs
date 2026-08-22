@@ -63,6 +63,21 @@ public partial class SearchViewModel : ObservableObject
     public bool ShowTracks => SelectedTab == SearchTab.Tracks;
     public bool ShowCards => SelectedTab is SearchTab.Artists or SearchTab.Releases or SearchTab.Playlists;
 
+    /// <summary>
+    /// Вкладка загружена и пуста — вместо пустого места показываем заглушку
+    /// (ContentUnavailableView в оригинале). Пока идёт загрузка молчим: там крутится индикатор.
+    /// </summary>
+    public bool ShowEmpty => HasSearched && !IsLoading && CurrentTabLoaded && CurrentTabIsEmpty;
+
+    private bool CurrentTabLoaded => SelectedTab == SearchTab.Top || _loaded.Contains(SelectedTab);
+
+    private bool CurrentTabIsEmpty => SelectedTab switch
+    {
+        SearchTab.Top => TopTracks.Count == 0 && TopSections.Count == 0,
+        SearchTab.Tracks => Tracks.Count == 0,
+        _ => Cards.Count == 0
+    };
+
     /// <summary>Есть ли ещё страница на текущей вкладке (у «Топа» пагинации нет).</summary>
     public bool CanLoadMore => SelectedTab != SearchTab.Top && _loaded.Contains(SelectedTab)
         && _cursors.TryGetValue(SelectedTab, out var cursor) && !string.IsNullOrEmpty(cursor);
@@ -72,7 +87,10 @@ public partial class SearchViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowTop));
         OnPropertyChanged(nameof(ShowTracks));
         OnPropertyChanged(nameof(ShowCards));
+        OnPropertyChanged(nameof(ShowEmpty));
     }
+
+    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowEmpty));
 
     /// <summary>Подсказки при вводе, с debounce.</summary>
     public async Task UpdateSuggestionsAsync(string query)
@@ -145,6 +163,7 @@ public partial class SearchViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            OnPropertyChanged(nameof(ShowEmpty));
         }
         if (SelectedTab != SearchTab.Top) await LoadTabAsync(SelectedTab);
     }
@@ -219,6 +238,7 @@ public partial class SearchViewModel : ObservableObject
         }
         _loaded.Add(tab);
         OnPropertyChanged(nameof(CanLoadMore));
+        OnPropertyChanged(nameof(ShowEmpty));
     }
 
     private void FillCards(SearchTab tab, List<CardItem> into, bool append, IEnumerable<CardItem> items)
@@ -239,6 +259,7 @@ public partial class SearchViewModel : ObservableObject
     {
         Cards.Clear();
         foreach (var card in items) Cards.Add(card);
+        OnPropertyChanged(nameof(ShowEmpty));
     }
 
     private void ResetTabs()
@@ -249,6 +270,7 @@ public partial class SearchViewModel : ObservableObject
         Tracks.Clear();
         Cards.Clear();
         OnPropertyChanged(nameof(CanLoadMore));
+        OnPropertyChanged(nameof(ShowEmpty));
     }
 
     private static void AddSection(ObservableCollection<CardSection> target, string title, IEnumerable<CardItem> items)

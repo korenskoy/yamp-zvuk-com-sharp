@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ZvukApiSharp.Models;
 using ZvukPlayer.Models;
 using ZvukPlayer.Services;
 using ZvukPlayer.Views;
@@ -25,6 +26,12 @@ public partial class ReleaseViewModel : ObservableObject
 
     public ObservableCollection<TrackItem> Tracks { get; } = new();
     public ObservableCollection<CardItem> Related { get; } = new();
+
+    /// <summary>Исполнители релиза — строка в шапке собирается из них ссылками (порт artistsRow).</summary>
+    public IReadOnlyList<SimpleArtist> Artists { get; private set; } = Array.Empty<SimpleArtist>();
+
+    /// <summary>Список артистов сменился — шапке нужно перестроить ссылки.</summary>
+    public event EventHandler? ArtistsChanged;
 
     [ObservableProperty] public partial bool IsLoading { get; private set; }
     [ObservableProperty] public partial string? Error { get; private set; }
@@ -57,6 +64,8 @@ public partial class ReleaseViewModel : ObservableObject
             CoverUrl = release.Image?.GetUrl(300, 300);
             Title = release.Title;
             ArtistsString = string.Join(", ", release.Artists.Select(a => a.Title));
+            Artists = release.Artists;
+            ArtistsChanged?.Invoke(this, EventArgs.Empty);
             YearString = release.Year?.ToString() ?? "";
             IsLiked = _collection.IsReleaseLiked(releaseId);
 
@@ -90,4 +99,6 @@ public partial class ReleaseViewModel : ObservableObject
     public Task PlayAt(int index) => _player.PlayQueue(Tracks.ToArray(), index);
 
     public void OpenCard(CardItem card) => _navigation.Navigate<ReleasePage>(card.Id);
+
+    public void OpenArtist(string artistId) => _navigation.Navigate<ArtistPage>(artistId);
 }

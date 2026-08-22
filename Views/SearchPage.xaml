@@ -41,6 +41,26 @@
                     Text="Начните вводить запрос"
                     Visibility="{Binding HasSearched, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
 
+                <!--  Пустая вкладка — порт ContentUnavailableView из SearchView  -->
+                <StackPanel
+                    Margin="0,60,0,0"
+                    HorizontalAlignment="Center"
+                    Spacing="8"
+                    Visibility="{Binding ShowEmpty, Converter={StaticResource BoolVisibility}}">
+                    <FontIcon
+                        FontSize="32"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Glyph="&#xE721;" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="Ничего не найдено" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Попробуйте другой запрос" />
+                </StackPanel>
+
                 <!--  Топ: треки плюс ряды карточек, как на других экранах  -->
                 <StackPanel Visibility="{Binding ShowTop, Converter={StaticResource BoolVisibility}}">
                     <TextBlock

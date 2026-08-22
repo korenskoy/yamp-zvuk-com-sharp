@@ -41,20 +41,25 @@ public partial class PopularViewModel : ObservableObject
         {
             var grid = await _cache.GetGridAsync(GridName.PopularMusic);
             Sections.Clear();
-            foreach (var section in grid.Sections.Where(s => s.Enabled && s.Header != null && s.Data.Count > 0))
+            // Фильтр ровно как в оригинале: берём все включённые секции, а требования к
+            // заголовку и к содержимому предъявляем уже внутри веток. Раньше здесь стояло
+            // ещё и `Header != null` — из-за него трековая секция без заголовка (а сервер
+            // отдаёт её именно такой) отваливалась целиком.
+            foreach (var section in grid.Sections.Where(s => s.Enabled))
             {
                 // В оригинале обрабатываются только listing (карточки) и content (треки),
                 // остальные типы пропускаются; часть списков скрыта по имени (ignoredGridSections).
                 switch (section.Type)
                 {
-                    case "content" when section.PlaylistIds.Count > 0:
+                    case "content":
                         var tracksSection = await LoadTrackListSectionAsync(section);
                         if (tracksSection != null) Sections.Add(tracksSection);
                         break;
                     case "listing" when !IgnoredGridSections.Contains(section.Content?.List ?? ""):
+                        // Секция карточек без заголовка не показывается — как в оригинале.
+                        if (section.Header?.Title is not { Length: > 0 } title) break;
                         var items = await LoadSectionItemsAsync(section);
-                        if (items.Count > 0)
-                            Sections.Add(new CardSection { Title = section.Header!.Title, Items = items });
+                        if (items.Count > 0) Sections.Add(new CardSection { Title = title, Items = items });
                         break;
                 }
             }
@@ -87,12 +92,14 @@ public partial class PopularViewModel : ObservableObject
     /// <summary>Content-секция: первый плейлист грузится целиком — в оригинале очередь строится из всех его треков.</summary>
     private async Task<TrackListSection?> LoadTrackListSectionAsync(GridSection section)
     {
+        if (section.PlaylistIds.Count == 0) return null;
         var playlistId = section.PlaylistIds[0];
         var playlist = await _cache.GetPlaylistAsync(playlistId);
         if (playlist == null || playlist.Tracks.Count == 0) return null;
         return new TrackListSection
         {
-            Title = section.Header!.Title,
+            // Без своего заголовка секция берёт название плейлиста — как в оригинале.
+            Title = section.Header?.Title is { Length: > 0 } title ? title : playlist.Title,
             PlaylistId = playlistId,
             Tracks = TrackItem.FromSimple(playlist.Tracks)
         };

@@ -37,9 +37,11 @@
                             Style="{StaticResource TitleTextBlockStyle}"
                             Text="{Binding Title}"
                             TextWrapping="Wrap" />
-                        <TextBlock
+                        <RichTextBlock
+                            x:Name="ArtistsLine"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{Binding ArtistsString}" />
+                            MaxLines="2"
+                            TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
