@@ -12,6 +12,8 @@
             </ResourceDictionary.MergedDictionaries>
 
             <conv:BoolGlyphConverter x:Key="BoolGlyph" />
+            <!--  Тот же конвертер: он выбирает строку из «a|b», глиф это или текст  -->
+            <conv:BoolGlyphConverter x:Key="BoolText" />
             <conv:BoolBrushConverter x:Key="BoolBrush" />
             <conv:BoolVisibilityConverter x:Key="BoolVisibility" />
             <conv:BoolNotConverter x:Key="BoolNot" />
@@ -20,6 +22,8 @@
             <conv:RepeatBrushConverter x:Key="RepeatBrush" />
             <conv:BoolAccentBrushConverter x:Key="BoolAccentBrush" />
             <conv:SeedBrushConverter x:Key="SeedBrush" />
+            <conv:ScrobbleBrushConverter x:Key="ScrobbleBrush" />
+            <conv:ScrobbleOpacityConverter x:Key="ScrobbleOpacity" />
 
             <!-- Кисти консоли журнала (тут, а не в Window.Resources окна — см. грабли №7 в AGENTS.md) -->
             <SolidColorBrush x:Key="LogCyanBrush" Color="#4EC9B0" />

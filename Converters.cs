@@ -6,7 +6,8 @@ using ZvukPlayer.Services;
 
 namespace ZvukPlayer;
 
-/// <summary>bool → глиф Segoe Fluent Icons. ConverterParameter: "trueGlyph|falseGlyph".</summary>
+/// <summary>bool → одна из двух строк. ConverterParameter: "приИстине|приЛжи".
+/// Обычно это глифы Segoe Fluent Icons, но в App.xaml он же зарегистрирован как BoolText для подсказок.</summary>
 public sealed class BoolGlyphConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
@@ -20,6 +21,27 @@ public sealed class BoolGlyphConverter : IValueConverter
 }
 
 /// <summary>bool → акцентная/вторичная кисть (активное состояние кнопок).</summary>
+/// <summary>Индикатор скробблинга: фирменный красный Last.fm, пока трек не отправлен — обычный текстовый цвет.</summary>
+public sealed class ScrobbleBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush LastFmRed = new(Color.FromArgb(255, 213, 16, 7));
+
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is true ? LastFmRed : (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Та же пара состояний: заскробблено — в полную силу, ожидание — едва заметно (как в оригинале).</summary>
+public sealed class ScrobbleOpacityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) => value is true ? 1.0 : 0.2;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 public sealed class BoolBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)

@@ -217,6 +217,9 @@ public partial class PlayerService : ObservableObject
     /// <summary>Настройки для биндингов (качество потока).</summary>
     public SettingsService Settings => _settings;
 
+    /// <summary>Last.fm для биндингов: индикатор скробблинга в плеер-баре.</summary>
+    public LastFmService LastFm => _lastFm;
+
     /// <summary>Переход к треку внутри текущей очереди (клик в флайауте очереди).</summary>
     public async Task PlayFromQueue(TrackItem track)
     {

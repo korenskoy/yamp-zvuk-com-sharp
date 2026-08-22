@@ -150,6 +150,11 @@
                                 IsActive="{Binding IsLastFmConnecting}"
                                 Visibility="{Binding IsLastFmConnecting, Converter={StaticResource BoolVisibility}}" />
                         </StackPanel>
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{Binding LastFmPendingText}"
+                            Visibility="{Binding HasLastFmPending, Converter={StaticResource BoolVisibility}}" />
                         <ToggleSwitch
                             Header="Отправлять прослушивания"
                             IsOn="{Binding ScrobblingEnabled, Mode=TwoWay}"

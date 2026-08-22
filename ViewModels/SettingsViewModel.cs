@@ -101,6 +101,10 @@ public partial class SettingsViewModel : ObservableObject
         _ => "Не подключён"
     };
 
+    /// <summary>Накопившиеся прослушивания — видно, что скробблинг встал (порт pendingScrobbleCount).</summary>
+    public bool HasLastFmPending => _lastFm.PendingCount > 0;
+    public string LastFmPendingText => $"Ждут отправки: {_lastFm.PendingCount}";
+
     public bool ScrobblingEnabled
     {
         get => _settings.ScrobblingEnabled;
@@ -120,6 +124,8 @@ public partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsLastFmConnecting));
         OnPropertyChanged(nameof(CanConnectLastFm));
         OnPropertyChanged(nameof(LastFmStatus));
+        OnPropertyChanged(nameof(HasLastFmPending));
+        OnPropertyChanged(nameof(LastFmPendingText));
     }
 
     [RelayCommand]

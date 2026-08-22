@@ -68,6 +68,11 @@ public sealed partial class LastFmService : ObservableObject
         _http = new HttpClient(new LastFmErrorHandler(new HttpClientHandler()));
         // Лайк трека в Zvuk переносится в Loved Tracks — как CollectionService в оригинале.
         _collection.TrackLoveChanged += (_, e) => _ = SetLovedAsync(e.Track, e.IsLoved);
+        // Выключатель скробблинга живёт в настройках, а индикатор — здесь.
+        _settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsService.ScrobblingEnabled)) OnPropertyChanged(nameof(ShowScrobbleIndicator));
+        };
         _apiKey = Metadata("LastFmApiKey");
         _apiSecret = Metadata("LastFmApiSecret");
         LoadPending();
@@ -77,8 +82,25 @@ public sealed partial class LastFmService : ObservableObject
     /// <summary>Ключи подставлены при сборке — без них раздел в настройках просто выключен.</summary>
     public bool IsConfigured => _apiKey.Length > 0 && _apiSecret.Length > 0;
 
-    [ObservableProperty] public partial LastFmState State { get; private set; } = LastFmState.Disconnected;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowScrobbleIndicator))]
+    public partial LastFmState State { get; private set; } = LastFmState.Disconnected;
+
     [ObservableProperty] public partial string? Username { get; private set; }
+
+    /// <summary>Текущий трек уже принят Last.fm — индикатор в плеере горит красным (порт scrobbleState).</summary>
+    [ObservableProperty] public partial bool Scrobbled { get; private set; }
+
+    /// <summary>Условие показа индикатора из PlayerBarView: подключены и скробблинг не выключен.</summary>
+    public bool ShowScrobbleIndicator => IsConnected && _settings.ScrobblingEnabled;
+
+    /// <summary>Сколько прослушиваний ждут отправки — копятся, пока Last.fm недоступен.</summary>
+    public int PendingCount => _pending.Count;
+
+    /// <summary>Страница профиля: по клику на индикаторе открывается она, как в оригинале.</summary>
+    public string? ProfileUrl => Username is { Length: > 0 } name
+        ? $"https://www.last.fm/user/{Uri.EscapeDataString(name)}"
+        : null;
 
     public bool IsConnected => State == LastFmState.Connected && _client != null;
 
@@ -139,6 +161,7 @@ public sealed partial class LastFmService : ObservableObject
         _client = null;
         Username = null;
         State = LastFmState.Disconnected;
+        Scrobbled = false;
         _currentTrackId = null;
         CancelRadioScrobble();
         SaveSession(null, null);
@@ -177,6 +200,7 @@ public sealed partial class LastFmService : ObservableObject
         CancelRadioScrobble();
         _currentTrackId = track.Id;
         _thresholdReached = false;
+        Scrobbled = false;
         if (!ScrobblingOn) return;
         _ = NowPlayingAsync(track.ArtistsString, track.Title, track.ReleaseTitle, track.DurationSeconds);
     }
@@ -199,6 +223,7 @@ public sealed partial class LastFmService : ObservableObject
     public void RadioTrackChanged(RadioNowPlaying nowPlaying, string stationName)
     {
         CancelRadioScrobble();
+        Scrobbled = false;
         if (!ScrobblingOn) return;
 
         var artist = nowPlaying.Artist?.Trim();
@@ -287,6 +312,7 @@ public sealed partial class LastFmService : ObservableObject
             var result = await _client.Track.ScrobbleAsync(scrobble);
             var error = Failure(result);
             LogCall("track.scrobble", started, error, detail);
+            if (error == null) Scrobbled = true;
             return error == null;
         }
         catch (Exception ex)
@@ -327,6 +353,7 @@ public sealed partial class LastFmService : ObservableObject
 
     private void SavePending()
     {
+        OnPropertyChanged(nameof(PendingCount));
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(PendingFile)!);

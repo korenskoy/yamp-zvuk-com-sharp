@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -90,6 +91,14 @@ public sealed partial class PlayerBar : UserControl
     {
         if (_player is { } player && index >= 0 && index < player.Queue.Count)
             await player.PlayFromQueue(player.Queue[index]);
+    }
+
+    /// <summary>Клик по индикатору открывает профиль Last.fm — как в оригинале.</summary>
+    private void LastFm_Click(object sender, RoutedEventArgs e)
+    {
+        if (_player?.LastFm.ProfileUrl is not { } url) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { AppServices.Get<LogService>().LogLocal("lastfm profile", ex.ToString()); }
     }
 
     private void QualityBox_Loaded(object sender, RoutedEventArgs e)
