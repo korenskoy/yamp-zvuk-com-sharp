@@ -388,6 +388,77 @@ public partial class PlayerService : ObservableObject
         await _collection.ToggleTrackLikeAsync(track);
     }
 
+    /// <summary>
+    /// «Не нравится»: трек уходит в чёрный список и вылетает из очереди, дальше играет следующий
+    /// (порт dislikeCurrentAndAdvance). Ошибку API показываем, но из очереди трек убираем в любом
+    /// случае — как в оригинале: пользователь уже сказал, что слушать это не хочет.
+    /// </summary>
+    [RelayCommand]
+    private async Task DislikeCurrent()
+    {
+        var track = CurrentTrack;
+        if (track == null || IsRadio) return;
+        try
+        {
+            await _zvuk.Client.HideTrackAsync(track.Id);
+            _cache.InvalidateHiddenCollection();
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal($"hideTrack {track.Id}", ex.ToString());
+            if (ZvukService.FriendlyError(ex) is { } message) ErrorOccurred?.Invoke(this, message);
+        }
+        await RemoveFromQueueAndAdvanceAsync(track.Id);
+    }
+
+    /// <summary>
+    /// Убирает трек из очереди и продолжает со следующего. Порядок держим списком самих треков,
+    /// а не индексов: после удаления индексы в _order стали бы указывать не туда.
+    /// </summary>
+    private async Task RemoveFromQueueAndAdvanceAsync(string trackId)
+    {
+        if (_tracks.All(t => t.Id != trackId)) return;
+
+        var current = CurrentTrack;
+        var wasCurrent = current?.Id == trackId;
+        var ordered = _order.Select(i => _tracks[i]).ToList();
+        // Сколько удаляемых треков стояло перед текущей позицией — на столько она сдвинется влево.
+        var removedBefore = ordered.Take(_orderPos).Count(t => t.Id == trackId);
+        ordered.RemoveAll(t => t.Id == trackId);
+
+        _tracks = _tracks.Where(t => t.Id != trackId).ToList();
+        Queue.Clear();
+        foreach (var t in _tracks) Queue.Add(t);
+
+        if (ordered.Count == 0)
+        {
+            StopAndClear();
+            return;
+        }
+
+        _order = ordered.Select(t => _tracks.IndexOf(t)).ToList();
+        // Позиция удалённого трека теперь занята следующим — именно его и играем.
+        _orderPos = wasCurrent ? _orderPos - removedBefore : Math.Max(0, ordered.IndexOf(current!));
+        OnPropertyChanged(nameof(HasQueue));
+        OnPropertyChanged(nameof(CurrentQueueIndex));
+
+        if (!wasCurrent) return;
+
+        if (_orderPos >= _order.Count)
+        {
+            if (_settings.Repeat != RepeatMode.All)
+            {
+                // Был последним — останавливаемся в конце, как оригинал.
+                _orderPos = _order.Count - 1;
+                _player.Pause();
+                PositionSeconds = 0;
+                return;
+            }
+            _orderPos = 0;
+        }
+        await PlayCurrentAsync();
+    }
+
     /// <summary>Перечитать состояние лайков для очереди и текущего трека.</summary>
     private void SyncQueueLikes()
     {

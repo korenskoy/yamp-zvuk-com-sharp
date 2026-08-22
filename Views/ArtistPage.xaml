@@ -64,6 +64,15 @@
                                     Foreground="{Binding IsLiked, Converter={StaticResource BoolBrush}}"
                                     Glyph="{Binding IsLiked, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xEB52;|&#xEB51;'}" />
                             </Button>
+                            <Button
+                                Command="{Binding ToggleDislikeCommand}"
+                                Style="{ThemeResource IconButton}"
+                                ToolTipService.ToolTip="Не нравится">
+                                <FontIcon
+                                    FontSize="16"
+                                    Foreground="{Binding IsDisliked, Converter={StaticResource BoolBrush}}"
+                                    Glyph="{Binding IsDisliked, Converter={StaticResource BoolGlyph}, ConverterParameter='&#xE19E;|&#xE8E0;'}" />
+                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </Grid>

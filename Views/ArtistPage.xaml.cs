@@ -15,7 +15,7 @@ public sealed partial class ArtistPage : Page
     {
         InitializeComponent();
         ViewModel = new ArtistViewModel(
-            AppServices.Get<CacheService>(), AppServices.Get<CollectionService>(),
+            AppServices.Get<ZvukService>(), AppServices.Get<CacheService>(), AppServices.Get<CollectionService>(),
             AppServices.Get<PlayerService>(), AppServices.Get<LogService>());
         DataContext = ViewModel;
         PopularTracksList.TrackClicked += async (_, index) => await ViewModel.PlayAt(index);

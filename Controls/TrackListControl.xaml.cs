@@ -21,6 +21,7 @@ public sealed partial class TrackListControl : UserControl
 {
     public event EventHandler<int>? TrackClicked;
     public event EventHandler<TrackItem>? LikeClicked;
+    public event EventHandler<TrackItem>? RemoveClicked;
 
     private readonly PlayerService _player;
     private readonly List<NumberedTrack> _wrappers = new();
@@ -77,6 +78,16 @@ public sealed partial class TrackListControl : UserControl
     {
         get => (bool)GetValue(TwoColumnsProperty);
         set => SetValue(TwoColumnsProperty, value);
+    }
+
+    /// <summary>Крестик справа — только в чёрном списке, где строку можно убрать.</summary>
+    public static readonly DependencyProperty ShowRemoveProperty = DependencyProperty.Register(
+        nameof(ShowRemove), typeof(bool), typeof(TrackListControl), new PropertyMetadata(false));
+
+    public bool ShowRemove
+    {
+        get => (bool)GetValue(ShowRemoveProperty);
+        set => SetValue(ShowRemoveProperty, value);
     }
 
     public static readonly DependencyProperty ShowNumbersProperty = DependencyProperty.Register(
@@ -170,6 +181,12 @@ public sealed partial class TrackListControl : UserControl
     {
         if (sender is FrameworkElement { DataContext: NumberedTrack wrapper })
             LikeClicked?.Invoke(this, wrapper.Track);
+    }
+
+    private void Remove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: NumberedTrack wrapper })
+            RemoveClicked?.Invoke(this, wrapper.Track);
     }
 
     /// <summary>Строка списка: трек + абсолютный индекс + состояние подсветки.</summary>

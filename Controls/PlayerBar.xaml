@@ -151,6 +151,15 @@
             Orientation="Horizontal"
             Spacing="4">
             <Button
+                Command="{Binding DislikeCurrentCommand}"
+                Style="{ThemeResource IconButton}"
+                ToolTipService.ToolTip="Не нравится">
+                <FontIcon
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xE8E0;" />
+            </Button>
+            <Button
                 Command="{Binding ToggleLikeCurrentCommand}"
                 Style="{ThemeResource IconButton}"
                 ToolTipService.ToolTip="Нравится">

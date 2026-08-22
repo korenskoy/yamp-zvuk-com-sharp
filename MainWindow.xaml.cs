@@ -102,7 +102,9 @@ public sealed partial class MainWindow : Window
 
     private object NewsNavItem => Nav.FooterMenuItems[0];
 
-    private object SettingsNavItem => Nav.FooterMenuItems[2];
+    private object BlacklistNavItem => Nav.FooterMenuItems[1];
+
+    private object SettingsNavItem => Nav.FooterMenuItems[3];
 
     private void OnMouseNavButtonPressed(object sender, PointerRoutedEventArgs e)
     {
@@ -142,6 +144,7 @@ public sealed partial class MainWindow : Window
             "history" => typeof(HistoryPage),
             "radio" => typeof(RadioPage),
             "news" => typeof(NewsPage),
+            "blacklist" => typeof(BlacklistPage),
             "wave" => typeof(WavePage),
             "settings" => typeof(SettingsPage),
             _ => null
@@ -163,6 +166,7 @@ public sealed partial class MainWindow : Window
             var t when t == typeof(RadioPage) => Nav.MenuItems[5],
             var t when t == typeof(WavePage) => Nav.MenuItems[6],
             var t when t == typeof(NewsPage) => NewsNavItem,
+            var t when t == typeof(BlacklistPage) => BlacklistNavItem,
             var t when t == typeof(SettingsPage) => SettingsNavItem,
             _ => Nav.SelectedItem
         };

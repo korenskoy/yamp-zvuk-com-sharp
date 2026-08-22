@@ -75,6 +75,11 @@
                         <InfoBadge x:Name="NewsBadge" Visibility="Collapsed" />
                     </NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
+                <NavigationViewItem Content="Чёрный список" Tag="blacklist">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8E0;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Журнал" Tag="logs">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE756;" />

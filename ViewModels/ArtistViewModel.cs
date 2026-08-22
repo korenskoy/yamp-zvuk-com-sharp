@@ -9,14 +9,16 @@ namespace ZvukPlayer.ViewModels;
 
 public partial class ArtistViewModel : ObservableObject
 {
+    private readonly ZvukService _zvuk;
     private readonly CacheService _cache;
     private readonly CollectionService _collection;
     private readonly PlayerService _player;
     private readonly LogService _log;
     private string _artistId = "";
 
-    public ArtistViewModel(CacheService cache, CollectionService collection, PlayerService player, LogService log)
+    public ArtistViewModel(ZvukService zvuk, CacheService cache, CollectionService collection, PlayerService player, LogService log)
     {
+        _zvuk = zvuk;
         _cache = cache;
         _collection = collection;
         _player = player;
@@ -34,6 +36,8 @@ public partial class ArtistViewModel : ObservableObject
     [ObservableProperty] public partial string? Description { get; private set; }
     [ObservableProperty] public partial bool HasDescription { get; private set; }
     [ObservableProperty] public partial bool IsLiked { get; private set; }
+    /// <summary>Артист в чёрном списке — «Не нравится» на его странице.</summary>
+    [ObservableProperty] public partial bool IsDisliked { get; private set; }
     /// <summary>Идентификатор для градиента-заглушки, когда обложки нет.</summary>
     [ObservableProperty] public partial string CoverSeed { get; private set; } = "";
 
@@ -61,6 +65,7 @@ public partial class ArtistViewModel : ObservableObject
             Description = artist.Description;
             HasDescription = !string.IsNullOrWhiteSpace(artist.Description);
             IsLiked = _collection.IsArtistLiked(artistId);
+            IsDisliked = await _cache.IsArtistHiddenAsync(artistId);
 
             PopularTracks.Clear();
             foreach (var t in TrackItem.FromSimple(artist.PopularTracks)) PopularTracks.Add(t);
@@ -93,6 +98,25 @@ public partial class ArtistViewModel : ObservableObject
     {
         await _collection.ToggleArtistLikeAsync(_artistId);
         IsLiked = _collection.IsArtistLiked(_artistId);
+    }
+
+    /// <summary>Скрыть артиста или вернуть его из чёрного списка (порт toggleDislike).</summary>
+    [RelayCommand]
+    private async Task ToggleDislike()
+    {
+        var wasDisliked = IsDisliked;
+        try
+        {
+            if (wasDisliked) await _zvuk.Client.RemoveFromHiddenAsync(_artistId, CollectionItemType.Artist);
+            else await _zvuk.Client.AddToHiddenAsync(_artistId, CollectionItemType.Artist);
+            _cache.InvalidateHiddenCollection();
+            IsDisliked = !wasDisliked;
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal($"{(wasDisliked ? "removeItemFromHidden" : "addItemToHidden")} artist {_artistId}", ex.ToString());
+            Error = ZvukService.FriendlyError(ex);
+        }
     }
 
     public Task PlayAt(int index) => _player.PlayQueue(PopularTracks.ToArray(), index);

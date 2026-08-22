@@ -25,6 +25,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock
                         MinWidth="20"
@@ -95,6 +96,19 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{ThemeResource CaptionTextBlockStyle}"
                         Text="{Binding Track.DurationString}" />
+                    <!--  Убрать из чёрного списка: единственный экран, где строка треков что-то удаляет  -->
+                    <Button
+                        Grid.Column="6"
+                        VerticalAlignment="Center"
+                        Click="Remove_Click"
+                        Style="{ThemeResource IconButton}"
+                        ToolTipService.ToolTip="Убрать из чёрного списка"
+                        Visibility="{Binding ShowRemove, ElementName=Self, Converter={StaticResource BoolVisibility}}">
+                        <FontIcon
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE711;" />
+                    </Button>
                 </Grid>
             </Grid>
         </DataTemplate>

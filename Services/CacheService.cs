@@ -64,6 +64,7 @@ public sealed class CacheService
     private CacheEntry<string[]>? _userPlaylistIds;
     private CacheEntry<string[]>? _editorialPlaylistIds;
     private CacheEntry<IReadOnlyList<RadioStation>>? _radioStations;
+    private CacheEntry<HiddenCollection>? _hiddenCollection;
     private CacheEntry<DynamicBlock>? _recommendations;
     private Task<DynamicBlock>? _recommendationsInflight;
     private int _recommendationsInflightGeneration;
@@ -531,9 +532,36 @@ public sealed class CacheService
         return ids;
     }
 
+    // --- Чёрный список (результат запроса) ---
+
+    /// <summary>Скрытые артисты и треки. Ответ содержит только идентификаторы — один запрос на сессию.</summary>
+    public async Task<HiddenCollection> GetHiddenCollectionAsync(CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            if (_hiddenCollection is { IsExpired: false } cached)
+                return cached.Value;
+        }
+
+        var hidden = await Client.GetHiddenCollectionAsync(ct).ConfigureAwait(false);
+        lock (_gate)
+        {
+            _hiddenCollection = new CacheEntry<HiddenCollection> { Value = hidden, InsertedAt = DateTime.UtcNow, Ttl = TTL.QueryResult };
+        }
+        return hidden;
+    }
+
+    /// <summary>Скрыт ли артист — для кнопки «Не нравится» на его странице.</summary>
+    public async Task<bool> IsArtistHiddenAsync(string id, CancellationToken ct = default)
+    {
+        var hidden = await GetHiddenCollectionAsync(ct).ConfigureAwait(false);
+        return hidden.Artists.Any(a => a.Id == id);
+    }
+
     // --- Инвалидация ---
 
     public void InvalidateLikedTracks() { lock (_gate) _likedTrackIds = null; }
+    public void InvalidateHiddenCollection() { lock (_gate) _hiddenCollection = null; }
     public void InvalidateUserPlaylists() { lock (_gate) _userPlaylistIds = null; }
 
     public void InvalidatePlaylist(string id)
@@ -564,6 +592,7 @@ public sealed class CacheService
             _userPlaylistIds = null;
             _editorialPlaylistIds = null;
             _radioStations = null;
+            _hiddenCollection = null;
             _recommendations = null;
             _recommendationsInflight = null;
             _recommendationsInflightGeneration++;
