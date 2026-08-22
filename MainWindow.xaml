@@ -67,6 +67,14 @@
                 <NavigationViewItemHeader Content="Плейлисты" />
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Новости" Tag="news">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xEA8F;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge x:Name="NewsBadge" Visibility="Collapsed" />
+                    </NavigationViewItem.InfoBadge>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Журнал" Tag="logs">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE756;" />

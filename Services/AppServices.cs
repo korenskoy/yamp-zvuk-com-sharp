@@ -19,6 +19,7 @@ public static class AppServices
         services.AddSingleton<LastFmService>();
         services.AddSingleton<ListeningHistoryStore>();
         services.AddSingleton<NavigationService>();
+        services.AddSingleton<NewsService>();
         services.AddSingleton<PlayerService>();
         _provider = services.BuildServiceProvider();
     }

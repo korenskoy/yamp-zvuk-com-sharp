@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly PlayerService _player;
     private readonly LogService _log;
     private readonly ZvukService _zvuk;
+    private readonly NewsService _news;
     private readonly TrayIcon _trayIcon;
     private readonly List<NavigationViewItem> _playlistItems = new();
     private bool _playlistsDirty = true;
@@ -50,6 +51,7 @@ public sealed partial class MainWindow : Window
         _player = AppServices.Get<PlayerService>();
         _log = AppServices.Get<LogService>();
         _zvuk = AppServices.Get<ZvukService>();
+        _news = AppServices.Get<NewsService>();
 
         _navigation.Initialize(ContentFrame);
         PlayerBarControl.DataContext = _player;
@@ -78,6 +80,11 @@ public sealed partial class MainWindow : Window
             _log.LogLocal("player", message);
         };
 
+        // Бейдж непрочитанных новостей и фоновая проверка раз в шесть часов, как в оригинале.
+        _news.Changed += (_, _) => NewsBadge.Visibility = _news.HasUnread ? Visibility.Visible : Visibility.Collapsed;
+        _news.StartPolling();
+        _ = _news.CheckAsync();
+
         if (App.StartupError != null) ShowError(App.StartupError);
 
         // Как в оригинальном плеере: без сохранённого токена сначала экран входа с инструкцией.
@@ -93,7 +100,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private object SettingsNavItem => Nav.FooterMenuItems[1];
+    private object NewsNavItem => Nav.FooterMenuItems[0];
+
+    private object SettingsNavItem => Nav.FooterMenuItems[2];
 
     private void OnMouseNavButtonPressed(object sender, PointerRoutedEventArgs e)
     {
@@ -132,6 +141,7 @@ public sealed partial class MainWindow : Window
             "library" => typeof(LibraryPage),
             "history" => typeof(HistoryPage),
             "radio" => typeof(RadioPage),
+            "news" => typeof(NewsPage),
             "wave" => typeof(WavePage),
             "settings" => typeof(SettingsPage),
             _ => null
@@ -152,6 +162,7 @@ public sealed partial class MainWindow : Window
             var t when t == typeof(HistoryPage) => Nav.MenuItems[4],
             var t when t == typeof(RadioPage) => Nav.MenuItems[5],
             var t when t == typeof(WavePage) => Nav.MenuItems[6],
+            var t when t == typeof(NewsPage) => NewsNavItem,
             var t when t == typeof(SettingsPage) => SettingsNavItem,
             _ => Nav.SelectedItem
         };

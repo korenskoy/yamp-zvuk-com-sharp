@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ZvukPlayer.Views.NewsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZvukPlayer">
+    <!--  Порт NewsView: вкладки, лента по дням и «Слушать всё» со счётчиком собранных новостей.  -->
+    <Page.Resources>
+        <!--  Строка новости — порт NotificationRowView. Один шаблон на все виды: union
+              разворачивается в плоский NewsItem ещё во ViewModel.  -->
+        <DataTemplate x:Key="NewsRow">
+            <Grid
+                Margin="0,4"
+                Padding="4"
+                ColumnSpacing="12"
+                Tapped="Row_Tapped">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Width="80" Height="80">
+                    <Rectangle
+                        Fill="{Binding Title, Converter={StaticResource SeedBrush}}"
+                        RadiusX="8"
+                        RadiusY="8" />
+                    <Rectangle RadiusX="8" RadiusY="8">
+                        <Rectangle.Fill>
+                            <ImageBrush local:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
+
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Spacing="2">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        Visibility="{Binding AuthorName, Converter={StaticResource StringVisibility}}">
+                        <Ellipse Width="20" Height="20">
+                            <Ellipse.Fill>
+                                <ImageBrush local:CachedImage.Source="{Binding AuthorImageUrl}" Stretch="UniformToFill" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{Binding AuthorName}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{Binding Action}"
+                        Visibility="{Binding Action, Converter={StaticResource StringVisibility}}" />
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{Binding Line2}"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{Binding Line2, Converter={StaticResource StringVisibility}}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{Binding Line3}"
+                        Visibility="{Binding Line3, Converter={StaticResource StringVisibility}}" />
+                </StackPanel>
+
+                <TextBlock
+                    Grid.Column="2"
+                    MinWidth="50"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{Binding When}" />
+            </Grid>
+        </DataTemplate>
+
+        <!--  День ленты: заголовок и его новости  -->
+        <DataTemplate x:Key="NewsDay">
+            <StackPanel Margin="0,8,0,0">
+                <TextBlock
+                    Margin="0,0,0,4"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="{Binding Label}" />
+                <ItemsControl ItemTemplate="{StaticResource NewsRow}" ItemsSource="{Binding Items}" />
+            </StackPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
+        <ScrollViewer
+            x:Name="PageScroller"
+            Padding="24"
+            ViewChanged="PageScroller_ViewChanged">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Style="{StaticResource TitleLargeTextBlockStyle}"
+                        Text="Новости" />
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Click="PlayAll_Click"
+                        IsEnabled="{Binding CanPlayAll}"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ProgressRing
+                                Width="16"
+                                Height="16"
+                                IsActive="{Binding IsCollecting}"
+                                Visibility="{Binding IsCollecting, Converter={StaticResource BoolVisibility}}" />
+                            <FontIcon
+                                FontSize="14"
+                                Glyph="&#xE768;"
+                                Visibility="{Binding IsCollecting, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                            <TextBlock
+                                Text="Слушать всё"
+                                Visibility="{Binding IsCollecting, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                            <TextBlock Text="{Binding ProgressText}" Visibility="{Binding IsCollecting, Converter={StaticResource BoolVisibility}}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Последние релизы артистов, подкастов и обновления друзей, на которых вы подписаны"
+                    TextWrapping="Wrap" />
+
+                <SelectorBar
+                    x:Name="Tabs"
+                    HorizontalAlignment="Left"
+                    SelectionChanged="Tabs_SelectionChanged">
+                    <SelectorBarItem
+                        IsSelected="True"
+                        Tag="All"
+                        Text="Все" />
+                    <SelectorBarItem Tag="Music" Text="Музыка" />
+                    <SelectorBarItem Tag="Podcasts" Text="Подкасты" />
+                    <SelectorBarItem Tag="Books" Text="Книги" />
+                    <SelectorBarItem Tag="Friends" Text="Друзья" />
+                </SelectorBar>
+
+                <TextBlock
+                    Margin="0,40,0,0"
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Нет новостей — подпишитесь на артистов, чтобы получать уведомления о релизах"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolVisibility}}" />
+
+                <ItemsControl ItemTemplate="{StaticResource NewsDay}" ItemsSource="{Binding Groups}" />
+
+                <ProgressRing
+                    Width="24"
+                    Height="24"
+                    Margin="0,8"
+                    HorizontalAlignment="Center"
+                    IsActive="{Binding IsLoadingMore}"
+                    Visibility="{Binding IsLoadingMore, Converter={StaticResource BoolVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <ProgressRing
+            Width="48"
+            Height="48"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsActive="{Binding IsLoading}"
+            Visibility="{Binding IsLoading, Converter={StaticResource BoolVisibility}}" />
+
+        <InfoBar
+            x:Name="ErrorBar"
+            Margin="24"
+            VerticalAlignment="Top"
+            IsOpen="False"
+            Severity="Error" />
+    </Grid>
+</Page>

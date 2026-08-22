@@ -88,6 +88,11 @@ public partial class PlayerService : ObservableObject
     public bool Shuffle => _settings.Shuffle;
     public RepeatMode Repeat => _settings.Repeat;
     public bool HasQueue => _tracks.Count > 0;
+
+    /// <summary>Номер текущей очереди: растёт каждый раз, когда очередь заменяют целиком.
+    /// Заменяет PlaybackContext оригинала — фоновому сбору треков нужно знать лишь одно:
+    /// не перехватил ли очередь кто-то другой, пока он догружал следующий батч.</summary>
+    public int QueueGeneration { get; private set; }
     public int CurrentQueueIndex => _order.Count > 0 ? _order[_orderPos] : -1;
 
     /// <summary>Ошибки воспроизведения/потока для InfoBar оболочки.</summary>
@@ -107,6 +112,7 @@ public partial class PlayerService : ObservableObject
         if (tracks.Count == 0) return;
         StopRadio();
         _waveParams = null;
+        QueueGeneration++;
         _tracks = tracks.ToList();
         Queue.Clear();
         foreach (var t in _tracks) Queue.Add(t);
@@ -122,6 +128,7 @@ public partial class PlayerService : ObservableObject
         if (tracks.Count == 0) return;
         StopRadio();
         _waveParams = waveParams;
+        QueueGeneration++;
         _tracks = tracks.ToList();
         Queue.Clear();
         foreach (var t in _tracks) Queue.Add(t);
@@ -155,12 +162,40 @@ public partial class PlayerService : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Дописать треки в конец текущей очереди, ничего не прерывая (порт appendToQueue) —
+    /// «Слушать всё» в «Новостях» начинает играть с первого готового батча и досыпает остальные.
+    /// В режиме шаффла новые треки перемешиваются между собой и встают в хвост порядка:
+    /// уже проигранное не переставляется.
+    /// </summary>
+    public void AppendToQueue(IReadOnlyList<TrackItem> tracks)
+    {
+        if (tracks.Count == 0) return;
+        var firstIndex = _tracks.Count;
+        foreach (var track in tracks)
+        {
+            _tracks.Add(track);
+            Queue.Add(track);
+        }
+        SyncQueueLikes();
+
+        var added = Enumerable.Range(firstIndex, tracks.Count).ToList();
+        if (_settings.Shuffle && added.Count > 1)
+        {
+            var rnd = new Random();
+            added = added.OrderBy(_ => rnd.Next()).ToList();
+        }
+        _order.AddRange(added);
+        OnPropertyChanged(nameof(HasQueue));
+    }
+
     public Task PlaySingle(TrackItem track) => PlayQueue(new[] { track }, 0);
 
     /// <summary>Остановить всё и забыть очередь — при выходе из аккаунта (порт stopAndClear).</summary>
     public void StopAndClear()
     {
         StopRadio();
+        QueueGeneration++;
         _player.Pause();
         _player.Source = null;
         _positionTimer.Stop();
