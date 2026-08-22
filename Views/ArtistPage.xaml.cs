@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
+using ZvukPlayer.Controls;
 using ZvukPlayer.Services;
 using ZvukPlayer.ViewModels;
 
@@ -33,4 +35,7 @@ public sealed partial class ArtistPage : Page
             }
         }
     }
+
+    private async void Cover_Tapped(object sender, TappedRoutedEventArgs e) =>
+        await CoverPreview.ShowAsync(XamlRoot, ViewModel.CoverUrl, ViewModel.Title);
 }

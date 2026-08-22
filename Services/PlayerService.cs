@@ -131,6 +131,30 @@ public partial class PlayerService : ObservableObject
         await PlayCurrentAsync();
     }
 
+    /// <summary>
+    /// Играть содержимое карточки — кнопка воспроизведения, появляющаяся на обложке при наведении
+    /// (в оригинале это PlayableCoverView и соседи). Артисты кнопку не получают, как и там.
+    /// </summary>
+    public async Task PlayCardAsync(CardKind kind, string id)
+    {
+        try
+        {
+            var tracks = kind switch
+            {
+                CardKind.Release => (await _cache.GetReleaseAsync(id))?.Tracks,
+                CardKind.Playlist => (await _cache.GetPlaylistAsync(id))?.Tracks,
+                _ => null
+            };
+            if (tracks is not { Count: > 0 }) return;
+            await PlayQueue(TrackItem.FromSimple(tracks), 0);
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal($"playCard {kind} {id}", ex.ToString());
+            if (ZvukService.FriendlyError(ex) is { } message) ErrorOccurred?.Invoke(this, message);
+        }
+    }
+
     public Task PlaySingle(TrackItem track) => PlayQueue(new[] { track }, 0);
 
     /// <summary>Настройки для биндингов (качество потока).</summary>

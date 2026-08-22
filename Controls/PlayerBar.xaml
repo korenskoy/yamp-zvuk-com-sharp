@@ -3,6 +3,7 @@
     x:Class="ZvukPlayer.Controls.PlayerBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ZvukPlayer.Controls"
     xmlns:local="using:ZvukPlayer">
     <Grid
         Padding="12,8"
@@ -175,14 +176,11 @@
                 <FontIcon FontSize="14" Glyph="&#xE8FD;" />
                 <Button.Flyout>
                     <Flyout>
-                        <ListView
+                        <controls:TrackListControl
                             Width="420"
                             MaxHeight="420"
-                            IsItemClickEnabled="True"
-                            ItemClick="QueueList_ItemClick"
-                            ItemTemplate="{StaticResource TrackItemTemplate}"
                             ItemsSource="{Binding Queue}"
-                            SelectionMode="None" />
+                            TrackClicked="QueueList_TrackClicked" />
                     </Flyout>
                 </Button.Flyout>
             </Button>

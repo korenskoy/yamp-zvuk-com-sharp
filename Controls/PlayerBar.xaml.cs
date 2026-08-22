@@ -86,10 +86,10 @@ public sealed partial class PlayerBar : UserControl
         _scrubbing = false;
     }
 
-    private async void QueueList_ItemClick(object sender, ItemClickEventArgs e)
+    private async void QueueList_TrackClicked(object sender, int index)
     {
-        if (_player != null && e.ClickedItem is TrackItem track)
-            await _player.PlayFromQueue(track);
+        if (_player is { } player && index >= 0 && index < player.Queue.Count)
+            await player.PlayFromQueue(player.Queue[index]);
     }
 
     private void QualityBox_Loaded(object sender, RoutedEventArgs e)

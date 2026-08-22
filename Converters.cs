@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Windows.UI;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using ZvukPlayer.Services;
@@ -82,6 +83,66 @@ public sealed class BoolAccentBrushConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
+}
+
+/// <summary>
+/// Детерминированная обложка-заглушка из идентификатора — порт GeneratedCoverView из
+/// yamp-zvuk-com. Один и тот же id всегда даёт один и тот же градиент, поэтому плейлист
+/// без обложки выглядит одинаково от запуска к запуску, а не серым прямоугольником.
+/// </summary>
+public sealed class SeedBrushConverter : IValueConverter
+{
+    private static readonly Dictionary<string, Brush> Cache = new();
+    private const int CacheLimit = 512;
+
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        var seed = value as string ?? "";
+        lock (Cache)
+        {
+            if (Cache.TryGetValue(seed, out var cached)) return cached;
+            var brush = Build(seed);
+            if (Cache.Count >= CacheLimit) Cache.Clear();
+            Cache[seed] = brush;
+            return brush;
+        }
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+
+    private static Brush Build(string seed)
+    {
+        // FNV-1a: нужен стабильный хеш, а не string.GetHashCode — тот рандомизирован между запусками.
+        uint hash = 2166136261;
+        foreach (var ch in seed) { hash ^= ch; hash *= 16777619; }
+        var hue = hash % 360;
+        var shift = 30 + hash / 360 % 60;
+        return new LinearGradientBrush(new GradientStopCollection
+        {
+            new() { Color = FromHsl(hue, 0.45, 0.42), Offset = 0 },
+            new() { Color = FromHsl((hue + shift) % 360, 0.45, 0.28), Offset = 1 }
+        }, 45);
+    }
+
+    private static Color FromHsl(double hue, double saturation, double lightness)
+    {
+        var c = (1 - Math.Abs(2 * lightness - 1)) * saturation;
+        var x = c * (1 - Math.Abs(hue / 60 % 2 - 1));
+        var m = lightness - c / 2;
+        var (r, g, b) = hue switch
+        {
+            < 60 => (c, x, 0d),
+            < 120 => (x, c, 0d),
+            < 180 => (0d, c, x),
+            < 240 => (0d, x, c),
+            < 300 => (x, 0d, c),
+            _ => (c, 0d, x)
+        };
+        return Color.FromArgb(255, Channel(r + m), Channel(g + m), Channel(b + m));
+    }
+
+    private static byte Channel(double value) => (byte)Math.Clamp(Math.Round(value * 255), 0, 255);
 }
 
 /// <summary>RepeatMode → глиф кнопки повтора.</summary>

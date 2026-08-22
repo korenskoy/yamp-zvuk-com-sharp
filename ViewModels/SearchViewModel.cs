@@ -257,9 +257,9 @@ public partial class SearchViewModel : ObservableObject
         if (cards.Length > 0) target.Add(new CardSection { Title = title, Items = cards });
     }
 
-    public Task PlayTopTrack(TrackItem track) => _player.PlayQueue(TopTracks.ToArray(), TopTracks.IndexOf(track));
+    public Task PlayTopAt(int index) => _player.PlayQueue(TopTracks.ToArray(), index);
 
-    public Task PlayTrack(TrackItem track) => _player.PlayQueue(Tracks.ToArray(), Tracks.IndexOf(track));
+    public Task PlayAt(int index) => _player.PlayQueue(Tracks.ToArray(), index);
 
     public void OpenCard(CardItem card)
     {

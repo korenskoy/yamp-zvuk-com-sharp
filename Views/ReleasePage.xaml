@@ -3,6 +3,7 @@
     x:Class="ZvukPlayer.Views.ReleasePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ZvukPlayer.Controls"
     xmlns:local="using:ZvukPlayer">
     <Grid>
         <ScrollViewer Padding="24">
@@ -10,13 +11,21 @@
                 <!-- Шапка -->
                 <Grid ColumnSpacing="20">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="160" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="200" Height="200">
-                        <Border
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            CornerRadius="12" />
+                    <Grid
+                        Width="160"
+                        Height="160"
+                        Tapped="Cover_Tapped"
+                        Translation="0,0,32">
+                        <Grid.Shadow>
+                            <ThemeShadow />
+                        </Grid.Shadow>
+                        <Rectangle
+                            Fill="{Binding CoverSeed, Converter={StaticResource SeedBrush}}"
+                            RadiusX="12"
+                            RadiusY="12" />
                         <Rectangle RadiusX="12" RadiusY="12">
                             <Rectangle.Fill>
                                 <ImageBrush local:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
@@ -56,12 +65,7 @@
                 </Grid>
 
                 <!-- Треки -->
-                <ListView
-                    IsItemClickEnabled="True"
-                    ItemClick="TrackList_ItemClick"
-                    ItemTemplate="{StaticResource TrackItemTemplate}"
-                    ItemsSource="{Binding Tracks}"
-                    SelectionMode="None" />
+                <controls:TrackListControl ItemsSource="{Binding Tracks}" TrackClicked="TrackList_TrackClicked" />
 
                 <!-- Похожие -->
                 <StackPanel Spacing="8" Visibility="{Binding Related.Count, Converter={StaticResource BoolVisibility}}">

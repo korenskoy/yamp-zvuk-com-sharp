@@ -184,6 +184,10 @@ public sealed partial class MainWindow : Window
                     Tag = $"playlist:{p.Id}",
                     Icon = new FontIcon { Glyph = "\uE8FD" }
                 };
+                // Удаление из контекстного меню — как в сайдбаре оригинала.
+                var delete = new MenuFlyoutItem { Text = "Удалить", Icon = new FontIcon { Glyph = "\uE74D" } };
+                delete.Click += async (_, _) => await DeletePlaylistAsync(p.Id, p.Title);
+                item.ContextFlyout = new MenuFlyout { Items = { delete } };
                 _playlistItems.Add(item);
                 Nav.MenuItems.Add(item);
             }
@@ -191,6 +195,42 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             _log.LogLocal("sidebar", $"Не удалось загрузить плейлисты: {ex.Message}");
+        }
+    }
+
+    /// <summary>Удалить свой плейлист с подтверждением и перечитать сайдбар.</summary>
+    private async Task DeletePlaylistAsync(string id, string title)
+    {
+        var confirm = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            Title = "Удалить плейлист?",
+            Content = $"«{title}» будет удалён безвозвратно.",
+            PrimaryButtonText = "Удалить",
+            CloseButtonText = "Отмена",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+
+        try
+        {
+            if (!await _zvuk.Client.RemovePlaylistAsync(id))
+            {
+                ShowError("Не удалось удалить плейлист.");
+                return;
+            }
+            var cache = AppServices.Get<CacheService>();
+            cache.InvalidateUserPlaylists();
+            cache.InvalidatePlaylist(id);
+            _playlistsDirty = true;
+            // Если открыт удалённый плейлист, оставаться на нём незачем.
+            if (ContentFrame.CurrentSourcePageType == typeof(PlaylistPage)) _navigation.Navigate<HomePage>();
+            await LoadSidebarPlaylistsAsync();
+        }
+        catch (Exception ex)
+        {
+            _log.LogLocal($"removePlaylist {id}", ex.ToString());
+            if (ZvukService.FriendlyError(ex) is { } message) ShowError(message);
         }
     }
 

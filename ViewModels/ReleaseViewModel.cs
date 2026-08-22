@@ -33,6 +33,9 @@ public partial class ReleaseViewModel : ObservableObject
     [ObservableProperty] public partial string ArtistsString { get; private set; } = "";
     [ObservableProperty] public partial string YearString { get; private set; } = "";
     [ObservableProperty] public partial bool IsLiked { get; private set; }
+    /// <summary>Идентификатор для градиента-заглушки, когда обложки нет.</summary>
+    [ObservableProperty] public partial string CoverSeed { get; private set; } = "";
+
 
     public async Task LoadAsync(string releaseId)
     {
@@ -50,6 +53,7 @@ public partial class ReleaseViewModel : ObservableObject
                 Error = "Релиз не найден.";
                 return;
             }
+            CoverSeed = releaseId;
             CoverUrl = release.Image?.GetUrl(300, 300);
             Title = release.Title;
             ArtistsString = string.Join(", ", release.Artists.Select(a => a.Title));
@@ -83,8 +87,7 @@ public partial class ReleaseViewModel : ObservableObject
         IsLiked = _collection.IsReleaseLiked(_releaseId);
     }
 
-    public Task PlayTrack(TrackItem track) =>
-        _player.PlayQueue(Tracks.ToArray(), Tracks.IndexOf(track));
+    public Task PlayAt(int index) => _player.PlayQueue(Tracks.ToArray(), index);
 
     public void OpenCard(CardItem card) => _navigation.Navigate<ReleasePage>(card.Id);
 }

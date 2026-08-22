@@ -3,6 +3,7 @@
     x:Class="ZvukPlayer.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ZvukPlayer.Controls"
     xmlns:conv="using:ZvukPlayer">
     <Application.Resources>
         <ResourceDictionary>
@@ -18,6 +19,7 @@
             <conv:RepeatGlyphConverter x:Key="RepeatGlyph" />
             <conv:RepeatBrushConverter x:Key="RepeatBrush" />
             <conv:BoolAccentBrushConverter x:Key="BoolAccentBrush" />
+            <conv:SeedBrushConverter x:Key="SeedBrush" />
 
             <!-- Кисти консоли журнала (тут, а не в Window.Resources окна — см. грабли №7 в AGENTS.md) -->
             <SolidColorBrush x:Key="LogCyanBrush" Color="#4EC9B0" />
@@ -31,6 +33,13 @@
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="Padding" Value="8,6" />
                 <Setter Property="CornerRadius" Value="4" />
+            </Style>
+
+            <!-- Строка трека внутри ListView: контейнер не должен добавлять свои отступы -->
+            <Style x:Key="TrackRowItem" TargetType="ListViewItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             </Style>
 
             <!-- Контейнер карточки в горизонтальных рядах: отступ между карточками, без фона при наведении -->
@@ -48,74 +57,10 @@
                 <Setter Property="Background" Value="Transparent" />
             </Style>
 
-            <!-- Строка трека: обложка, название, артисты, лайк, длительность -->
-            <DataTemplate x:Key="TrackItemTemplate">
-                <Grid Padding="4,6" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="40" />
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="56" />
-                    </Grid.ColumnDefinitions>
-                    <Grid Width="40" Height="40">
-                        <Border
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            CornerRadius="4" />
-                        <Rectangle RadiusX="4" RadiusY="4">
-                            <Rectangle.Fill>
-                                <ImageBrush conv:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
-                            </Rectangle.Fill>
-                        </Rectangle>
-                    </Grid>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{Binding ArtistsString}"
-                            TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <FontIcon
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Glyph="&#xEB52;"
-                        Visibility="{Binding IsLiked, Converter={StaticResource BoolVisibility}}" />
-                    <TextBlock
-                        Grid.Column="3"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{Binding DurationString}" />
-                </Grid>
-            </DataTemplate>
-
-            <!-- Карточка релиза/артиста/плейлиста -->
+            <!-- Карточка релиза/артиста/плейлиста: разметка внутри CardControl,
+                 ему нужны свои обработчики наведения, а шаблон уровня App их не допускает -->
             <DataTemplate x:Key="CardItemTemplate">
-                <StackPanel Width="152" Spacing="6">
-                    <Grid Width="152" Height="152">
-                        <Rectangle
-                            Fill="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            RadiusX="{Binding CoverRadius}"
-                            RadiusY="{Binding CoverRadius}" />
-                        <Rectangle RadiusX="{Binding CoverRadius}" RadiusY="{Binding CoverRadius}">
-                            <Rectangle.Fill>
-                                <ImageBrush conv:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
-                            </Rectangle.Fill>
-                        </Rectangle>
-                    </Grid>
-                    <TextBlock
-                        MaxLines="2"
-                        Text="{Binding Title}"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{Binding Subtitle}"
-                        TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                <controls:CardControl />
             </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

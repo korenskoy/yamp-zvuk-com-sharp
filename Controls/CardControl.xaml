@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ZvukPlayer.Controls.CardControl"
+    x:Name="Self"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZvukPlayer"
+    PointerEntered="Card_PointerEntered"
+    PointerExited="Card_PointerExited">
+    <!-- Карточка релиза, артиста или плейлиста. Порт ReleaseThumbnailView и соседей:
+         при наведении обложка затемняется и появляется кнопка воспроизведения.
+         Артисту кнопка не полагается — в оригинале тоже. -->
+    <StackPanel Width="152" Spacing="6">
+        <Grid Width="152" Height="152">
+            <Rectangle
+                Fill="{Binding Id, Converter={StaticResource SeedBrush}}"
+                RadiusX="{Binding CoverRadius}"
+                RadiusY="{Binding CoverRadius}" />
+            <Rectangle RadiusX="{Binding CoverRadius}" RadiusY="{Binding CoverRadius}">
+                <Rectangle.Fill>
+                    <ImageBrush local:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
+                </Rectangle.Fill>
+            </Rectangle>
+            <Grid
+                x:Name="HoverOverlay"
+                Background="#73000000"
+                CornerRadius="{Binding CoverRadius}"
+                Opacity="0"
+                Visibility="Collapsed">
+                <Button
+                    Width="44"
+                    Height="44"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Click="Play_Click"
+                    CornerRadius="22"
+                    PointerPressed="Play_PointerPressed"
+                    Style="{StaticResource IconButton}"
+                    ToolTipService.ToolTip="Слушать">
+                    <FontIcon
+                        FontSize="18"
+                        Foreground="White"
+                        Glyph="&#xE768;" />
+                </Button>
+            </Grid>
+        </Grid>
+        <TextBlock
+            HorizontalAlignment="Center"
+            MaxLines="2"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Text="{Binding Title}"
+            TextAlignment="Center"
+            TextWrapping="Wrap" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Text="{Binding Subtitle}"
+            TextAlignment="Center"
+            TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+</UserControl>

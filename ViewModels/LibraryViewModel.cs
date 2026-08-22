@@ -157,8 +157,7 @@ public partial class LibraryViewModel : ObservableObject
         foreach (var card in items) Cards.Add(card);
     }
 
-    public Task PlayTrack(TrackItem track) =>
-        _player.PlayQueue(Tracks.ToArray(), Tracks.IndexOf(track));
+    public Task PlayAt(int index) => _player.PlayQueue(Tracks.ToArray(), index);
 
     public void OpenCard(CardItem card)
     {

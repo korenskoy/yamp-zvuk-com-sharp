@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
+using ZvukPlayer.Controls;
 using ZvukPlayer.Models;
 using ZvukPlayer.Services;
 using ZvukPlayer.ViewModels;
@@ -33,13 +35,13 @@ public sealed partial class ReleasePage : Page
         }
     }
 
-    private async void TrackList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is TrackItem track) await ViewModel.PlayTrack(track);
-    }
+    private async void TrackList_TrackClicked(object sender, int index) => await ViewModel.PlayAt(index);
 
     private void CardList_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is CardItem card) ViewModel.OpenCard(card);
     }
+
+    private async void Cover_Tapped(object sender, TappedRoutedEventArgs e) =>
+        await CoverPreview.ShowAsync(XamlRoot, ViewModel.CoverUrl, ViewModel.Title);
 }

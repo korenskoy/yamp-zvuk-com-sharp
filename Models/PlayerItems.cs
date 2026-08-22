@@ -96,6 +96,14 @@ public partial class RadioItem : ObservableObject
     [ObservableProperty] public partial bool IsCurrent { get; set; }
 }
 
+/// <summary>Элемент, который список треков умеет показать строкой: сам трек плюс
+/// необязательная приписка справа (в истории — когда слушали).</summary>
+public interface ITrackRowItem
+{
+    TrackItem Track { get; }
+    string? Note { get; }
+}
+
 /// <summary>Трек в списках и очереди воспроизведения.</summary>
 public partial class TrackItem : ObservableObject
 {

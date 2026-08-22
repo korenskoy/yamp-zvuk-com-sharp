@@ -7,10 +7,12 @@ using ZvukPlayer.Services;
 namespace ZvukPlayer.ViewModels;
 
 /// <summary>Элемент истории: трек + относительное время прослушивания.</summary>
-public sealed class HistoryItem
+public sealed class HistoryItem : ITrackRowItem
 {
     public required TrackItem Track { get; init; }
     public required string When { get; init; }
+    /// <summary>Приписка справа в строке трека — когда его слушали.</summary>
+    public string? Note => When;
 }
 
 /// <summary>«История»: локальный журнал прослушиваний. Порт YAMP HistoryView.</summary>
@@ -41,8 +43,7 @@ public partial class HistoryViewModel : ObservableObject
     [RelayCommand]
     private void Clear() => _history.Clear();
 
-    public Task PlayTrack(HistoryItem item) =>
-        _player.PlayQueue(Items.Select(i => i.Track).ToArray(), Items.IndexOf(item));
+    public Task PlayAt(int index) => _player.PlayQueue(Items.Select(i => i.Track).ToArray(), index);
 
     private static string FormatWhen(string? dttm)
     {

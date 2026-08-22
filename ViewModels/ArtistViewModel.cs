@@ -34,6 +34,9 @@ public partial class ArtistViewModel : ObservableObject
     [ObservableProperty] public partial string? Description { get; private set; }
     [ObservableProperty] public partial bool HasDescription { get; private set; }
     [ObservableProperty] public partial bool IsLiked { get; private set; }
+    /// <summary>Идентификатор для градиента-заглушки, когда обложки нет.</summary>
+    [ObservableProperty] public partial string CoverSeed { get; private set; } = "";
+
 
     public async Task LoadAsync(string artistId)
     {
@@ -52,6 +55,7 @@ public partial class ArtistViewModel : ObservableObject
                 Error = "Артист не найден.";
                 return;
             }
+            CoverSeed = artistId;
             CoverUrl = artist.Image?.GetUrl(300, 300);
             Title = artist.Title;
             Description = artist.Description;

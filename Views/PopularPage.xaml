@@ -17,7 +17,9 @@
                 <controls:TrackListControl
                     DisplayCount="8"
                     ItemsSource="{Binding Tracks}"
-                    TrackClicked="TrackList_TrackClicked" />
+                    ShowNumbers="True"
+                    TrackClicked="TrackList_TrackClicked"
+                    TwoColumns="True" />
             </StackPanel>
         </DataTemplate>
     </Page.Resources>

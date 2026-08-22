@@ -66,15 +66,9 @@ public sealed partial class SearchPage : Page
         ErrorBar.IsOpen = true;
     }
 
-    private async void TopTrackList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is TrackItem track) await ViewModel.PlayTopTrack(track);
-    }
+    private async void TopTrackList_TrackClicked(object sender, int index) => await ViewModel.PlayTopAt(index);
 
-    private async void TrackList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is TrackItem track) await ViewModel.PlayTrack(track);
-    }
+    private async void TrackList_TrackClicked(object sender, int index) => await ViewModel.PlayAt(index);
 
     private void CardGrid_ItemClick(object sender, ItemClickEventArgs e)
     {

@@ -16,13 +16,21 @@
                 <!-- Шапка -->
                 <Grid ColumnSpacing="20">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="160" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="200" Height="200">
-                        <Border
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            CornerRadius="12" />
+                    <Grid
+                        Width="160"
+                        Height="160"
+                        Tapped="Cover_Tapped"
+                        Translation="0,0,32">
+                        <Grid.Shadow>
+                            <ThemeShadow />
+                        </Grid.Shadow>
+                        <Rectangle
+                            Fill="{Binding CoverSeed, Converter={StaticResource SeedBrush}}"
+                            RadiusX="12"
+                            RadiusY="12" />
                         <Rectangle RadiusX="12" RadiusY="12">
                             <Rectangle.Fill>
                                 <ImageBrush local:CachedImage.Source="{Binding CoverUrl}" Stretch="UniformToFill" />
@@ -67,7 +75,9 @@
                         x:Name="PopularTracksList"
                         DisplayCount="12"
                         ItemsSource="{Binding PopularTracks}"
-                        ShowLike="True" />
+                        ShowLike="True"
+                        ShowNumbers="True"
+                        TwoColumns="True" />
                 </StackPanel>
 
                 <!-- Секции карточек: Альбомы, Синглы, Похожие артисты (каждая с «Показать все») -->

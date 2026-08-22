@@ -11,9 +11,12 @@ using ZvukPlayer.Services;
 
 namespace ZvukPlayer.Controls;
 
-/// <summary>Нумерованный двухколоночный список треков (порт popularTracksSection у артиста
-/// и trackListSection в «Популярном» из yamp-zvuk-com). Показывает первые DisplayCount треков,
-/// клик отдаёт абсолютный индекс в полном ItemsSource (очередь строится из полного списка).</summary>
+/// <summary>
+/// Единственный список треков в приложении — порт TrackRowView из yamp-zvuk-com, где он тоже
+/// один на все экраны. Сам следит за тем, какой трек играет, и подсвечивает его.
+/// TwoColumns даёт нумерованные колонки (артист, «Популярное»), иначе — обычный
+/// виртуализованный список. Клик отдаёт абсолютный индекс в полном ItemsSource.
+/// </summary>
 public sealed partial class TrackListControl : UserControl
 {
     public event EventHandler<int>? TrackClicked;
@@ -48,7 +51,7 @@ public sealed partial class TrackListControl : UserControl
 
     public static readonly DependencyProperty DisplayCountProperty = DependencyProperty.Register(
         nameof(DisplayCount), typeof(int), typeof(TrackListControl),
-        new PropertyMetadata(12, (d, _) => ((TrackListControl)d).Rebuild()));
+        new PropertyMetadata(int.MaxValue, (d, _) => ((TrackListControl)d).Rebuild()));
 
     public int DisplayCount
     {
@@ -65,6 +68,26 @@ public sealed partial class TrackListControl : UserControl
         set => SetValue(ShowLikeProperty, value);
     }
 
+    /// <summary>Две нумерованные колонки вместо обычного списка (короткие подборки).</summary>
+    public static readonly DependencyProperty TwoColumnsProperty = DependencyProperty.Register(
+        nameof(TwoColumns), typeof(bool), typeof(TrackListControl),
+        new PropertyMetadata(false, (d, _) => ((TrackListControl)d).Rebuild()));
+
+    public bool TwoColumns
+    {
+        get => (bool)GetValue(TwoColumnsProperty);
+        set => SetValue(TwoColumnsProperty, value);
+    }
+
+    public static readonly DependencyProperty ShowNumbersProperty = DependencyProperty.Register(
+        nameof(ShowNumbers), typeof(bool), typeof(TrackListControl), new PropertyMetadata(false));
+
+    public bool ShowNumbers
+    {
+        get => (bool)GetValue(ShowNumbersProperty);
+        set => SetValue(ShowNumbersProperty, value);
+    }
+
     private void Rebuild()
     {
         UnsubscribeSource();
@@ -75,14 +98,38 @@ public sealed partial class TrackListControl : UserControl
             observable.CollectionChanged += _collectionChanged;
         }
 
-        var items = ItemsSource?.Cast<TrackItem>().ToList() ?? new List<TrackItem>();
         _wrappers.Clear();
-        foreach (var (track, index) in items.Take(DisplayCount).Select((t, i) => (t, i)))
-            _wrappers.Add(new NumberedTrack(track, index));
+        var index = 0;
+        foreach (var item in ItemsSource ?? Array.Empty<object>())
+        {
+            if (index >= DisplayCount) break;
+            // Список принимает как сами треки, так и обёртки с припиской справа (история).
+            var wrapper = item switch
+            {
+                TrackItem track => new NumberedTrack(track, index, null),
+                ITrackRowItem row => new NumberedTrack(row.Track, index, row.Note),
+                _ => null
+            };
+            if (wrapper == null) continue;
+            _wrappers.Add(wrapper);
+            index++;
+        }
 
-        var midpoint = (_wrappers.Count + 1) / 2;
-        LeftList.ItemsSource = _wrappers.Take(midpoint).ToList();
-        RightList.ItemsSource = _wrappers.Skip(midpoint).ToList();
+        TwoColumnHost.Visibility = TwoColumns ? Visibility.Visible : Visibility.Collapsed;
+        SingleColumnHost.Visibility = TwoColumns ? Visibility.Collapsed : Visibility.Visible;
+        if (TwoColumns)
+        {
+            var midpoint = (_wrappers.Count + 1) / 2;
+            LeftList.ItemsSource = _wrappers.Take(midpoint).ToList();
+            RightList.ItemsSource = _wrappers.Skip(midpoint).ToList();
+            SingleColumnHost.ItemsSource = null;
+        }
+        else
+        {
+            SingleColumnHost.ItemsSource = _wrappers.ToList();
+            LeftList.ItemsSource = null;
+            RightList.ItemsSource = null;
+        }
         RefreshHighlight();
     }
 
@@ -128,13 +175,16 @@ public sealed partial class TrackListControl : UserControl
     /// <summary>Строка списка: трек + абсолютный индекс + состояние подсветки.</summary>
     public partial class NumberedTrack : ObservableObject
     {
-        public NumberedTrack(TrackItem track, int index)
+        public NumberedTrack(TrackItem track, int index, string? note)
         {
             Track = track;
             Index = index;
+            Note = note;
         }
 
         public TrackItem Track { get; }
+        /// <summary>Приписка справа от строки — например, когда трек слушали (история).</summary>
+        public string? Note { get; }
         /// <summary>Абсолютный индекс в полном ItemsSource (для очереди воспроизведения).</summary>
         public int Index { get; }
         public int Number => Index + 1;

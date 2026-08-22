@@ -2,7 +2,8 @@
 <Page
     x:Class="ZvukPlayer.Views.LibraryPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ZvukPlayer.Controls">
     <Grid>
         <ScrollViewer
             x:Name="PageScroller"
@@ -30,12 +31,9 @@
                         <SelectorBarItem Tag="Playlists" Text="Плейлисты" />
                     </SelectorBar>
 
-                    <ListView
-                        IsItemClickEnabled="True"
-                        ItemClick="TrackList_ItemClick"
-                        ItemTemplate="{StaticResource TrackItemTemplate}"
+                    <controls:TrackListControl
                         ItemsSource="{Binding Tracks}"
-                        SelectionMode="None"
+                        TrackClicked="TrackList_TrackClicked"
                         Visibility="{Binding ShowTracks, Converter={StaticResource BoolVisibility}}" />
 
                     <GridView

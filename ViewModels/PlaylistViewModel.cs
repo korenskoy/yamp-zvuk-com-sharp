@@ -29,6 +29,9 @@ public partial class PlaylistViewModel : ObservableObject
     [ObservableProperty] public partial string Description { get; private set; } = "";
     [ObservableProperty] public partial string DurationString { get; private set; } = "";
     [ObservableProperty] public partial bool IsLiked { get; private set; }
+    /// <summary>Идентификатор для градиента-заглушки, когда обложки нет.</summary>
+    [ObservableProperty] public partial string CoverSeed { get; private set; } = "";
+
 
     public async Task LoadAsync(string playlistId)
     {
@@ -47,6 +50,7 @@ public partial class PlaylistViewModel : ObservableObject
                 Error = "Плейлист не найден.";
                 return;
             }
+            CoverSeed = playlistId;
             CoverUrl = playlist.Image?.GetUrl(300, 300);
             Title = playlist.Title;
             Description = playlist.Description ?? "";
@@ -77,8 +81,7 @@ public partial class PlaylistViewModel : ObservableObject
         IsLiked = _collection.IsPlaylistLiked(_playlistId);
     }
 
-    public Task PlayTrack(TrackItem track) =>
-        _player.PlayQueue(Tracks.ToArray(), Tracks.IndexOf(track));
+    public Task PlayAt(int index) => _player.PlayQueue(Tracks.ToArray(), index);
 
     private static string FormatDuration(int seconds)
     {

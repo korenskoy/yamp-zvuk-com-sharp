@@ -22,8 +22,5 @@ public sealed partial class HistoryPage : Page
         ViewModel.Refresh();
     }
 
-    private async void HistoryList_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is HistoryItem item) await ViewModel.PlayTrack(item);
-    }
+    private async void HistoryList_TrackClicked(object sender, int index) => await ViewModel.PlayAt(index);
 }

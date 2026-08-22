@@ -47,12 +47,7 @@
                         Style="{StaticResource SubtitleTextBlockStyle}"
                         Text="Треки"
                         Visibility="{Binding TopTracks.Count, Converter={StaticResource BoolVisibility}}" />
-                    <ListView
-                        IsItemClickEnabled="True"
-                        ItemClick="TopTrackList_ItemClick"
-                        ItemTemplate="{StaticResource TrackItemTemplate}"
-                        ItemsSource="{Binding TopTracks}"
-                        SelectionMode="None" />
+                    <controls:TrackListControl ItemsSource="{Binding TopTracks}" TrackClicked="TopTrackList_TrackClicked" />
                     <ItemsControl ItemsSource="{Binding TopSections}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -63,12 +58,9 @@
                 </StackPanel>
 
                 <!--  Вкладка «Треки»  -->
-                <ListView
-                    IsItemClickEnabled="True"
-                    ItemClick="TrackList_ItemClick"
-                    ItemTemplate="{StaticResource TrackItemTemplate}"
+                <controls:TrackListControl
                     ItemsSource="{Binding Tracks}"
-                    SelectionMode="None"
+                    TrackClicked="TrackList_TrackClicked"
                     Visibility="{Binding ShowTracks, Converter={StaticResource BoolVisibility}}" />
 
                 <!--  Вкладки «Артисты», «Альбомы», «Плейлисты»  -->
