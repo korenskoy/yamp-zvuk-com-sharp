@@ -2,6 +2,7 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ZvukPlayer.Services;
+using ZvukPlayer.Views;
 
 namespace ZvukPlayer.ViewModels;
 
@@ -15,13 +16,20 @@ public partial class SettingsViewModel : ObservableObject
     private readonly SettingsService _settings;
     private readonly LogService _log;
     private readonly LastFmService _lastFm;
+    private readonly AuthService _auth;
+    private readonly PlayerService _player;
+    private readonly NavigationService _navigation;
 
-    public SettingsViewModel(ZvukService zvuk, SettingsService settings, LogService log, LastFmService lastFm)
+    public SettingsViewModel(ZvukService zvuk, SettingsService settings, LogService log, LastFmService lastFm,
+        AuthService auth, PlayerService player, NavigationService navigation)
     {
         _zvuk = zvuk;
         _settings = settings;
         _log = log;
         _lastFm = lastFm;
+        _auth = auth;
+        _player = player;
+        _navigation = navigation;
         Version = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "—";
         RefreshCacheSize();
@@ -48,6 +56,35 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] public partial string Version { get; private set; }
 
     public bool IsAuthorized => _zvuk.IsAuthorized;
+
+    /// <summary>Открыть экран входа. Отдельного пункта в сайдбаре нет — как и в оригинале,
+    /// где экран входа показывается вместо окна, пока пользователь не вошёл.</summary>
+    [RelayCommand]
+    private void Login() => _navigation.Navigate<LoginPage>();
+
+    /// <summary>Выход из аккаунта — как в настройках оригинала: кэш сбрасывается, плеер
+    /// останавливается, приложение возвращается на экран входа.</summary>
+    [RelayCommand]
+    private async Task Logout()
+    {
+        IsLoading = true;
+        Error = null;
+        try
+        {
+            _player.StopAndClear();
+            await _zvuk.LogoutAsync(_auth);
+            _navigation.Navigate<LoginPage>();
+        }
+        catch (Exception ex)
+        {
+            Error = ZvukService.FriendlyError(ex);
+            _log.LogLocal("logout", ex.ToString());
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
 
     // --- Last.fm ---
 

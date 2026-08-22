@@ -79,26 +79,4 @@ public partial class LoginViewModel : ObservableObject
     /// <summary>Пропустить вход — анонимный режим (главная и поиск доступны).</summary>
     [RelayCommand]
     private void ContinueAnonymously() => _navigation.Navigate<HomePage>();
-
-    [RelayCommand]
-    private async Task Logout()
-    {
-        IsBusy = true;
-        Error = null;
-        try
-        {
-            _auth.ClearToken();
-            // Переинициализация вернёт анонимный токен и сбросит IsAuthorized.
-            await _zvuk.InitializeAsync(_auth);
-            OnPropertyChanged(nameof(IsAuthorized));
-        }
-        catch (Exception ex)
-        {
-            Error = ZvukService.FriendlyError(ex);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
 }

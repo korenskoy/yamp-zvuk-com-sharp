@@ -81,6 +81,7 @@ public sealed partial class MainWindow : Window
         if (App.StartupError != null) ShowError(App.StartupError);
 
         // Как в оригинальном плеере: без сохранённого токена сначала экран входа с инструкцией.
+        // Отдельного пункта меню у него нет — туда же приводит «Выйти» из настроек.
         if (AppServices.Get<AuthService>().LoadToken() != null)
         {
             Nav.SelectedItem = Nav.MenuItems[0];
@@ -88,14 +89,11 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            Nav.SelectedItem = LoginNavItem;
             _navigation.Navigate<LoginPage>();
         }
     }
 
-    private object LoginNavItem => Nav.FooterMenuItems[1];
-
-    private object SettingsNavItem => Nav.FooterMenuItems[2];
+    private object SettingsNavItem => Nav.FooterMenuItems[1];
 
     private void OnMouseNavButtonPressed(object sender, PointerRoutedEventArgs e)
     {
@@ -135,7 +133,6 @@ public sealed partial class MainWindow : Window
             "history" => typeof(HistoryPage),
             "radio" => typeof(RadioPage),
             "wave" => typeof(WavePage),
-            "login" => typeof(LoginPage),
             "settings" => typeof(SettingsPage),
             _ => null
         };
@@ -155,7 +152,6 @@ public sealed partial class MainWindow : Window
             var t when t == typeof(HistoryPage) => Nav.MenuItems[4],
             var t when t == typeof(RadioPage) => Nav.MenuItems[5],
             var t when t == typeof(WavePage) => Nav.MenuItems[6],
-            var t when t == typeof(LoginPage) => LoginNavItem,
             var t when t == typeof(SettingsPage) => SettingsNavItem,
             _ => Nav.SelectedItem
         };

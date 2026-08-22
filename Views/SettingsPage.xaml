@@ -11,10 +11,17 @@
                 <!--  Аккаунт  -->
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Аккаунт" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="Войдите по токену в разделе «Вход»"
-                        Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
+                    <StackPanel
+                        Spacing="8"
+                        Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Вы не вошли в аккаунт — доступны только главная и поиск." />
+                        <Button
+                            Command="{Binding LoginCommand}"
+                            Content="Войти"
+                            Style="{ThemeResource AccentButtonStyle}" />
+                    </StackPanel>
                     <StackPanel Spacing="4" Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}}">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -32,6 +39,10 @@
                             <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Email" />
                             <TextBlock Grid.Column="1" Text="{Binding AccountEmail}" />
                         </Grid>
+                        <Button
+                            Margin="0,8,0,0"
+                            Command="{Binding LogoutCommand}"
+                            Content="Выйти" />
                     </StackPanel>
                 </StackPanel>
 

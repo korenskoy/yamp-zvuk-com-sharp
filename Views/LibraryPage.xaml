@@ -14,7 +14,7 @@
 
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="Войдите по токену (раздел «Вход»), чтобы видеть свою музыку"
+                    Text="Войдите по токену в настройках, чтобы видеть свою музыку"
                     Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
 
                 <StackPanel Spacing="12" Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}}">

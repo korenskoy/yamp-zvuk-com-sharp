@@ -32,12 +32,6 @@ public sealed partial class LoginPage : Page
         ShowError();
     }
 
-    private async void LogoutButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-        await ViewModel.LogoutCommand.ExecuteAsync(null);
-        ShowError();
-    }
-
     private void ShowError()
     {
         ErrorBar.IsOpen = false;

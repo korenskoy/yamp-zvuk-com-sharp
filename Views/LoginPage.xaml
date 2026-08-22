@@ -51,11 +51,6 @@
                     Content="Продолжить без аккаунта"
                     Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}, ConverterParameter=invert}" />
 
-                <Button
-                    Click="LogoutButton_Click"
-                    Content="Выйти из аккаунта"
-                    Visibility="{Binding IsAuthorized, Converter={StaticResource BoolVisibility}}" />
-
                 <ProgressRing
                     Width="32"
                     Height="32"

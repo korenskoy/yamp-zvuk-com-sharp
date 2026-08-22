@@ -18,7 +18,8 @@ public sealed partial class SettingsPage : Page
     {
         _lastFm = AppServices.Get<LastFmService>();
         ViewModel = new SettingsViewModel(
-            AppServices.Get<ZvukService>(), AppServices.Get<SettingsService>(), AppServices.Get<LogService>(), _lastFm);
+            AppServices.Get<ZvukService>(), AppServices.Get<SettingsService>(), AppServices.Get<LogService>(), _lastFm,
+            AppServices.Get<AuthService>(), AppServices.Get<PlayerService>(), AppServices.Get<NavigationService>());
         InitializeComponent();
         DataContext = ViewModel;
     }

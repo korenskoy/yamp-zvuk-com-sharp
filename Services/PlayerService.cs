@@ -157,6 +157,28 @@ public partial class PlayerService : ObservableObject
 
     public Task PlaySingle(TrackItem track) => PlayQueue(new[] { track }, 0);
 
+    /// <summary>Остановить всё и забыть очередь — при выходе из аккаунта (порт stopAndClear).</summary>
+    public void StopAndClear()
+    {
+        StopRadio();
+        _player.Pause();
+        _player.Source = null;
+        _positionTimer.Stop();
+        _tracks = new List<TrackItem>();
+        _order = new List<int>();
+        _orderPos = 0;
+        _waveParams = null;
+        Queue.Clear();
+        CurrentTrack = null;
+        LyricsText = null;
+        PositionSeconds = 0;
+        DurationSeconds = 0;
+        PositionText = "0:00";
+        DurationText = "0:00";
+        OnPropertyChanged(nameof(HasQueue));
+        OnPropertyChanged(nameof(CurrentQueueIndex));
+    }
+
     /// <summary>Настройки для биндингов (качество потока).</summary>
     public SettingsService Settings => _settings;
 

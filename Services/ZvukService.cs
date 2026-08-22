@@ -42,6 +42,18 @@ public sealed class ZvukService
         ClientChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Выход из аккаунта: сохранённый токен стирается, клиент переводится на анонимный.
+    /// Смена токена сама сбрасывает кэш и коллекцию — они слушают ClientChanged.
+    /// </summary>
+    public async Task LogoutAsync(AuthService auth, CancellationToken ct = default)
+    {
+        auth.ClearToken();
+        var token = await ZvukClient.GetAnonymousTokenAsync(ct, UserAgentHelper.GetEdgeUserAgent()).ConfigureAwait(true);
+        SetToken(token);
+        await RefreshAuthorizationAsync(ct).ConfigureAwait(true);
+    }
+
     public async Task RefreshAuthorizationAsync(CancellationToken ct = default)
     {
         try
@@ -62,7 +74,7 @@ public sealed class ZvukService
     /// </summary>
     public static string? FriendlyError(Exception ex) => ex is OperationCanceledException ? null : ex is ZvukException ze ? ze.Kind switch
     {
-        ZvukErrorKind.Unauthorized => "Требуется авторизация. Войдите по токену в разделе «Вход».",
+        ZvukErrorKind.Unauthorized => "Требуется авторизация. Войдите по токену в настройках.",
         ZvukErrorKind.SubscriptionRequired => "Нужна подписка Zvuk для этого действия.",
         ZvukErrorKind.RateLimited => $"Слишком много запросов. Повторите через {ze.RetryAfter ?? 30} сек.",
         ZvukErrorKind.BotDetected => "Сервис заподозрил бота. Попробуйте позже или смените сеть.",
