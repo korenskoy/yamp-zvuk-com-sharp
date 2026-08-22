@@ -14,9 +14,11 @@
                         <ColumnDefinition Width="160" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <!--  По верхнему краю, как HStack(alignment: .top) в оригинальной шапке  -->
                     <Grid
                         Width="160"
                         Height="160"
+                        VerticalAlignment="Top"
                         Tapped="Cover_Tapped"
                         Translation="0,0,32">
                         <Grid.Shadow>
@@ -32,7 +34,7 @@
                             </Rectangle.Fill>
                         </Rectangle>
                     </Grid>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="8">
+                    <StackPanel Grid.Column="1" VerticalAlignment="Top" Spacing="8">
                         <TextBlock
                             Style="{StaticResource TitleTextBlockStyle}"
                             Text="{Binding Title}"
