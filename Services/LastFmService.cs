@@ -4,9 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
-using IF.Lastfm.Core.Api;
-using IF.Lastfm.Core.Objects;
-using IF.Lastfm.Core.Scrobblers;
+using Shoegaze.LastFM;
+using Shoegaze.LastFM.Track;
 using ZvukPlayer.Models;
 
 namespace ZvukPlayer.Services;
@@ -18,9 +17,11 @@ public enum LastFmState { Disconnected, Connecting, Connected }
 /// Порт LastFMService из yamp-zvuk-com.
 ///
 /// Авторизация — браузерная, как в оригинале: пароль пользователя приложение не видит.
-/// Пакет Inflatable.Lastfm этот флоу не умеет (у него только auth.getMobileSession),
-/// поэтому auth.getToken/auth.getSession вызываются напрямую, а полученная сессия
-/// отдаётся пакету через LoadSession — дальше он ведёт все остальные запросы.
+/// Пакет умеет свой вариант через локальный HttpListener и callback, но он требует
+/// зарегистрированного на last.fm адреса возврата и права слушать порт, поэтому здесь
+/// оставлен десктопный флоу оригинала: auth.getToken, страница подтверждения, опрос
+/// auth.getSession. Готовая сессия отдаётся пакету через SetSessionKey — дальше все
+/// запросы ведёт он.
 ///
 /// Ключи приходят из Secrets.props на этапе сборки; без них сервис остаётся выключенным.
 /// </summary>
@@ -49,9 +50,8 @@ public sealed partial class LastFmService : ObservableObject
     private readonly HttpClient _http = new();
     private readonly string _apiKey;
     private readonly string _apiSecret;
-    private readonly List<Scrobble> _pending = new();
+    private readonly List<PendingScrobble> _pending = new();
 
-    private LastAuth? _auth;
     private LastfmClient? _client;
     private string? _currentTrackId;
     private bool _thresholdReached;
@@ -134,7 +134,6 @@ public sealed partial class LastFmService : ObservableObject
     public void Disconnect()
     {
         _client = null;
-        _auth = null;
         Username = null;
         State = LastFmState.Disconnected;
         _currentTrackId = null;
@@ -153,9 +152,8 @@ public sealed partial class LastFmService : ObservableObject
 
     private void ApplySession(string sessionKey, string username)
     {
-        _auth = new LastAuth(_apiKey, _apiSecret, _http);
-        _auth.LoadSession(new LastUserSession { Token = sessionKey, Username = username });
-        _client = new LastfmClient(_auth, _http, new MemoryScrobbler(_auth, _http));
+        _client = new LastfmClient(_apiKey, _apiSecret, _http);
+        _client.SetSessionKey(sessionKey);
         Username = string.IsNullOrEmpty(username) ? null : username;
         State = LastFmState.Connected;
     }
@@ -231,18 +229,17 @@ public sealed partial class LastFmService : ObservableObject
     public async Task SetLovedAsync(TrackItem track, bool loved)
     {
         if (!ScrobblingOn || _client == null) return;
+        var method = loved ? "track.love" : "track.unlove";
+        var detail = $"{track.ArtistsString} — {track.Title}";
         var started = DateTimeOffset.UtcNow;
         try
         {
-            var response = loved
-                ? await _client.Track.LoveAsync(track.Title, track.ArtistsString)
-                : await _client.Track.UnloveAsync(track.Title, track.ArtistsString);
-            LogCall(loved ? "track.love" : "track.unlove", started, response.Success ? null : response.Status.ToString(),
-                $"{track.ArtistsString} — {track.Title}");
+            var result = await _client.Track.SetLoveState(track.Title, track.ArtistsString, loved);
+            LogCall(method, started, Failure(result), detail);
         }
         catch (Exception ex)
         {
-            LogCall(loved ? "track.love" : "track.unlove", started, ex.Message, $"{track.ArtistsString} — {track.Title}");
+            LogCall(method, started, ex.Message, detail);
         }
     }
 
@@ -250,11 +247,10 @@ public sealed partial class LastFmService : ObservableObject
     {
         if (_client == null) return;
         var started = DateTimeOffset.UtcNow;
-        var scrobble = BuildScrobble(artist, title, album, duration, DateTimeOffset.UtcNow);
         try
         {
-            var response = await _client.Track.UpdateNowPlayingAsync(scrobble);
-            LogCall("track.updateNowPlaying", started, response.Success ? null : response.Status.ToString(), $"{artist} — {title}");
+            var result = await _client.Track.UpdateNowPlayingAsync(title, artist, album);
+            LogCall("track.updateNowPlaying", started, Failure(result), $"{artist} — {title}");
         }
         catch (Exception ex)
         {
@@ -264,63 +260,52 @@ public sealed partial class LastFmService : ObservableObject
 
     private async Task ScrobbleAsync(string artist, string title, string? album, int duration)
     {
-        if (_client == null) return;
-        var scrobble = BuildScrobble(artist, title, album, duration, DateTimeOffset.UtcNow);
+        var entry = new PendingScrobble(artist, title, album, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), duration);
+        if (!await SendAsync(entry))
+        {
+            // Сеть отвалилась — прослушивание не теряем, отправим при следующей возможности.
+            _pending.Add(entry);
+            SavePending();
+            return;
+        }
+        await FlushPendingAsync();
+    }
+
+    private async Task<bool> SendAsync(PendingScrobble entry)
+    {
+        if (_client == null) return false;
         var started = DateTimeOffset.UtcNow;
+        var detail = $"{entry.Artist} — {entry.Track}";
         try
         {
-            var response = await _client.Scrobbler.ScrobbleAsync(scrobble);
-            if (response.Success)
-            {
-                LogCall("track.scrobble", started, null, $"{artist} — {title}");
-                await FlushPendingAsync();
-                return;
-            }
-            LogCall("track.scrobble", started, response.Status.ToString(), $"{artist} — {title}");
-            Remember(scrobble);
+            var scrobble = new ScrobbleData(entry.Artist, entry.Track,
+                DateTimeOffset.FromUnixTimeSeconds(entry.PlayedAt), entry.Album,
+                duration: entry.Duration > 0 ? TimeSpan.FromSeconds(entry.Duration) : null);
+            var result = await _client.Track.ScrobbleAsync(scrobble);
+            var error = Failure(result);
+            LogCall("track.scrobble", started, error, detail);
+            return error == null;
         }
         catch (Exception ex)
         {
-            // Сеть отвалилась — прослушивание не теряем, отправим при следующей возможности.
-            LogCall("track.scrobble", started, ex.Message, $"{artist} — {title}");
-            Remember(scrobble);
+            LogCall("track.scrobble", started, ex.Message, detail);
+            return false;
         }
     }
 
-    private static Scrobble BuildScrobble(string artist, string title, string? album, int duration, DateTimeOffset playedAt) =>
-        new(artist, album ?? "", title, playedAt) { Duration = duration > 0 ? TimeSpan.FromSeconds(duration) : null };
+    private static string? Failure(ApiResult result) =>
+        result.IsSuccess ? null : result.ErrorMessage ?? result.LastFmStatus?.ToString() ?? "ошибка API";
 
     // --- Отложенные скроблы ---
 
-    private void Remember(Scrobble scrobble)
-    {
-        _pending.Add(scrobble);
-        SavePending();
-    }
-
-    /// <summary>Разгрести накопленное — при подключении и после каждого удачного скробла.</summary>
+    /// <summary>Разгрести накопленное — при подключении и после каждой удачной отправки.</summary>
     private async Task FlushPendingAsync()
     {
         if (_client == null || _pending.Count == 0) return;
-        foreach (var scrobble in _pending.ToArray())
+        foreach (var entry in _pending.ToArray())
         {
-            var started = DateTimeOffset.UtcNow;
-            try
-            {
-                var response = await _client.Scrobbler.ScrobbleAsync(scrobble);
-                if (!response.Success)
-                {
-                    LogCall("track.scrobble (отложенный)", started, response.Status.ToString(), scrobble.Track);
-                    break;
-                }
-                LogCall("track.scrobble (отложенный)", started, null, $"{scrobble.Artist} — {scrobble.Track}");
-                _pending.Remove(scrobble);
-            }
-            catch (Exception ex)
-            {
-                LogCall("track.scrobble (отложенный)", started, ex.Message, scrobble.Track);
-                break;
-            }
+            if (!await SendAsync(entry)) break;
+            _pending.Remove(entry);
         }
         SavePending();
     }
@@ -332,10 +317,7 @@ public sealed partial class LastFmService : ObservableObject
         try
         {
             if (!File.Exists(PendingFile)) return;
-            var items = JsonSerializer.Deserialize<List<PendingScrobble>>(File.ReadAllText(PendingFile)) ?? new();
-            foreach (var item in items)
-                _pending.Add(BuildScrobble(item.Artist, item.Track, item.Album, item.Duration,
-                    DateTimeOffset.FromUnixTimeSeconds(item.PlayedAt)));
+            _pending.AddRange(JsonSerializer.Deserialize<List<PendingScrobble>>(File.ReadAllText(PendingFile)) ?? new());
         }
         catch { /* повреждённый файл — начинаем с пустого списка */ }
     }
@@ -345,10 +327,7 @@ public sealed partial class LastFmService : ObservableObject
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(PendingFile)!);
-            var items = _pending.Select(s => new PendingScrobble(s.Artist, s.Track,
-                string.IsNullOrEmpty(s.Album) ? null : s.Album, s.TimePlayed.ToUnixTimeSeconds(),
-                (int)(s.Duration?.TotalSeconds ?? 0))).ToArray();
-            File.WriteAllText(PendingFile, JsonSerializer.Serialize(items));
+            File.WriteAllText(PendingFile, JsonSerializer.Serialize(_pending));
         }
         catch { /* не смогли сохранить — не критично */ }
     }
