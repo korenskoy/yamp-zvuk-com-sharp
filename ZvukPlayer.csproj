@@ -19,7 +19,7 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- Маркетинговая версия правится вручную, BuildNumber инкрементирует scripts\build.bat -->
     <MarketingVersion>1.0.0</MarketingVersion>
-    <BuildNumber>54</BuildNumber>
+    <BuildNumber>55</BuildNumber>
     <Version>$(MarketingVersion).$(BuildNumber)</Version>
     <InformationalVersion>$(MarketingVersion) build $(BuildNumber)</InformationalVersion>
   </PropertyGroup>
