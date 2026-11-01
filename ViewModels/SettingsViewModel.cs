@@ -1,6 +1,7 @@
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ZvukApiSharp;
 using ZvukPlayer.Services;
 using ZvukPlayer.Views;
 
@@ -149,26 +150,44 @@ public partial class SettingsViewModel : ObservableObject
         Error = null;
         try
         {
-            // Последовательно: оригинал запрещает параллельные запросы к API.
-            var profile = await _zvuk.Client.GetProfileAsync();
-            AccountName = Blank(profile.Result?.Name ?? profile.Result?.Username);
-            AccountEmail = Blank(profile.Result?.Email);
+            // Последовательно, но независимо: блокировка REST-профиля не скрывает подписку.
+            try
+            {
+                var subscriptions = await _zvuk.Client.GetSubscriptionsAsync();
+                var main = subscriptions.Main;
+                HasSubscription = main != null;
+                PlanName = main?.Name ?? "";
+                PlanStatus = main?.Status ?? "";
+                PlanPrice = main == null ? "" : main.Price is { } price
+                    ? $"{price:0.##} ₽" : Blank(main.SubscriptionType?.Price?.ToString("0.##"));
+                PlanExpires = main == null ? "" : FormatDate(main.ExpirationDate);
+                PlanPlatform = main == null ? "" : Blank(main.Platform);
+                IsTrial = main?.IsTrial ?? false;
+            }
+            catch (Exception ex)
+            {
+                Error = ZvukService.FriendlyError(ex);
+                _log.LogLocal("settings/subscription", ex.ToString());
+            }
 
-            var subscriptions = await _zvuk.Client.GetSubscriptionsAsync();
-            var main = subscriptions.Main;
-            HasSubscription = main != null;
-            if (main == null) return;
-            PlanName = main.Name;
-            PlanStatus = main.Status;
-            PlanPrice = main.Price is { } price ? $"{price:0.##} ₽" : Blank(main.SubscriptionType?.Price?.ToString("0.##"));
-            PlanExpires = FormatDate(main.ExpirationDate);
-            PlanPlatform = Blank(main.Platform);
-            IsTrial = main.IsTrial;
-        }
-        catch (Exception ex)
-        {
-            Error = ZvukService.FriendlyError(ex);
-            _log.LogLocal("settings", ex.ToString());
+            AccountName = "—";
+            AccountEmail = "—";
+            try
+            {
+                var profile = await _zvuk.Client.GetProfileAsync();
+                AccountName = Blank(profile.Result?.Name ?? profile.Result?.Username);
+                AccountEmail = Blank(profile.Result?.Email);
+            }
+            catch (ZvukException ex) when (ex.Kind == ZvukErrorKind.BotDetected)
+            {
+                // Подписка уже загружена; отсутствие профиля при 418 — ожидаемая деградация.
+                _log.LogLocal("settings/profile", ex.ToString());
+            }
+            catch (Exception ex)
+            {
+                Error ??= ZvukService.FriendlyError(ex);
+                _log.LogLocal("settings/profile", ex.ToString());
+            }
         }
         finally
         {

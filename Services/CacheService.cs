@@ -314,9 +314,9 @@ public sealed class CacheService
         return lyrics;
     }
 
-    // --- Стрим-URL (только non-DRM Tiny API, как и прежде) ---
+    // --- Стрим-URL (GraphQL: Tiny API блокируется защитой от ботов) ---
 
-    public async Task<string?> ResolveStreamUrlAsync(string trackId, StreamQuality quality, CancellationToken ct = default)
+    public async Task<string> ResolveStreamUrlAsync(string trackId, StreamQuality quality, CancellationToken ct = default)
     {
         var key = $"{trackId}_{ModelHelpers.EnumValue(quality)}";
         lock (_gate)
@@ -325,13 +325,31 @@ public sealed class CacheService
                 return entry.Value;
         }
 
-        var direct = await Client.GetDirectStreamURLAsync(trackId, quality, ct).ConfigureAwait(false);
-        var url = direct?.Stream;
-        if (string.IsNullOrEmpty(url)) return null;
+        var gqlQuality = quality switch
+        {
+            StreamQuality.Mid => Quality.Mid,
+            StreamQuality.High => Quality.High,
+            StreamQuality.Flac => Quality.Flac,
+            _ => throw new ArgumentOutOfRangeException(nameof(quality))
+        };
+        string url;
+        var usedFallback = false;
+        try
+        {
+            url = await Client.GetStreamURLAsync(trackId, gqlQuality, ct).ConfigureAwait(false);
+        }
+        catch (ZvukException ex) when (ex.Kind == ZvukErrorKind.SubscriptionRequired && quality != StreamQuality.Mid)
+        {
+            url = await Client.GetStreamURLAsync(trackId, Quality.Mid, ct).ConfigureAwait(false);
+            usedFallback = true;
+        }
 
         lock (_gate)
         {
-            _streams[key] = new CacheEntry<string> { Value = url, InsertedAt = DateTime.UtcNow, Ttl = TTL.Stream };
+            var entry = new CacheEntry<string> { Value = url, InsertedAt = DateTime.UtcNow, Ttl = TTL.Stream };
+            _streams[key] = entry;
+            // Без подписки повторный запуск не должен снова запрашивать платное качество.
+            if (usedFallback) _streams[$"{trackId}_mid"] = entry;
             EvictIfNeeded(_streams, Limits.Streams);
         }
         return url;
